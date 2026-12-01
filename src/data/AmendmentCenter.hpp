@@ -152,6 +152,17 @@ struct Amendments {
     REGISTER(fixCleanup3_3_0);
     REGISTER(fixCleanup3_4_0);
 
+    // These amendments are added because of libxrpl 3.5.0
+    REGISTER(fixBatchV1_2);
+    REGISTER(fixCleanup3_5_0);
+
+    // These amendments are added because of libxrpl 3.5.0, but they are not supported by xrpld
+    // 3.5.0 yet. They change the protocol, so Clio might need some work once xrpld supports them
+    REGISTER(ConfidentialMPTKeyRotation);
+    REGISTER(LendingProtocolV1_2);
+    REGISTER(SmartEscrow);
+    REGISTER(Cosign);
+
     // Obsolete but supported by libxrpl
     REGISTER(CryptoConditionsSuite);
     REGISTER(NonFungibleTokensV1);
