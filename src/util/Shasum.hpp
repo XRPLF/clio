@@ -33,7 +33,7 @@ sha256sumString(std::string_view s);
  * without requiring all data to be in memory at once.
  */
 class Sha256sum {
-    xrpl::sha256_hasher hasher_;
+    xrpl::Sha256Hasher hasher_;
 
 public:
     /**
