@@ -41,7 +41,8 @@ runApp(int argc, char const* argv[])
                 "clio_build_info",
                 util::prometheus::Labels({{"version", util::build::getClioVersionString()}}),
                 "Information about the running Clio version."
-            ).set(1);
+            )
+                .set(1);
             if (auto const initSuccess = util::LogService::init(gClioConfig); not initSuccess) {
                 std::cerr << initSuccess.error() << std::endl;
                 return EXIT_FAILURE;
