@@ -979,7 +979,7 @@ TEST_F(RPCAccountInfoHandlerTest, UrlGravatarUsesHttps)
     auto const account = getAccountIdWithString(kAccount);
     auto const accountKk = xrpl::keylet::account(account).key;
     auto accountRoot = createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2);
-    accountRoot.setFieldH128(xrpl::sfEmailHash, xrpl::uint128{"241A166EF1A5D4AF36DDE9D1828093FB"});
+    accountRoot.setFieldH128(xrpl::sfEmailHash, xrpl::UInt128{"241A166EF1A5D4AF36DDE9D1828093FB"});
     ON_CALL(*backend_, doFetchLedgerObject(accountKk, 30, _))
         .WillByDefault(Return(accountRoot.getSerializer().peekData()));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
