@@ -44,6 +44,9 @@ ExampleTransactionsMigrator::runMigration(
                 auto const txType = json["TransactionType"].asString();
                 backend->writeTxIndexExample(uint256ToString(tx.getTransactionID()), txType);
             },
+            // Example only: ignoring decode failures is unsafe for a real migrator, since it would
+            // be marked Migrated with gaps. Count failures and throw after the scan instead (see
+            // MPTTransactionHistoryMigrator).
             [] {}
         )
     );
