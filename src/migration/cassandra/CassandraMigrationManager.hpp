@@ -7,7 +7,9 @@
 #include "migration/impl/MigrationManagerBase.hpp"
 #include "migration/impl/MigratorsRegister.hpp"
 
-namespace {
+namespace migration::cassandra {
+
+namespace impl {
 
 // Register migrators here
 // MigratorsRegister<BackendType, ExampleMigrator>
@@ -16,19 +18,22 @@ using CassandraSupportedMigrators = migration::impl::
     MigratorsRegister<BackendType, migration::cassandra::MPTTransactionHistoryMigrator>;
 
 //  Instantiates with the backend which supports actual migration running
-using MigrationProcessor =
-    CassandraSupportedMigrators<migration::cassandra::CassandraMigrationBackend>;
+using MigrationProcessor = CassandraSupportedMigrators<CassandraMigrationBackend>;
 
 // Instantiates with backend interface, it doesn't support actual migration. But it can be used to
 // inspect the migrators status
 using MigrationQuerier = CassandraSupportedMigrators<data::BackendInterface>;
 
-}  // namespace
+}  // namespace impl
 
-namespace migration::cassandra {
+/**
+ * @brief Inspector reporting the status of the registered Cassandra migrators without running them
+ */
+using CassandraMigrationInspector = migration::impl::MigrationInspectorBase<impl::MigrationQuerier>;
 
-using CassandraMigrationInspector = migration::impl::MigrationInspectorBase<MigrationQuerier>;
-
-using CassandraMigrationManager = migration::impl::MigrationManagerBase<MigrationProcessor>;
+/**
+ * @brief Manager able to run the registered Cassandra migrators
+ */
+using CassandraMigrationManager = migration::impl::MigrationManagerBase<impl::MigrationProcessor>;
 
 }  // namespace migration::cassandra

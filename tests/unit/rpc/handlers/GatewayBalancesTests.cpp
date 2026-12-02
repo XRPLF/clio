@@ -15,6 +15,8 @@
 #include <xrpl/protocol/Indexes.h>
 #include <xrpl/protocol/LedgerFormats.h>
 #include <xrpl/protocol/LedgerHeader.h>
+#include <xrpl/protocol/MPTAmount.h>
+#include <xrpl/protocol/MPTIssue.h>
 #include <xrpl/protocol/SField.h>
 #include <xrpl/protocol/STAmount.h>
 #include <xrpl/protocol/STObject.h>
@@ -87,14 +89,14 @@ generateParameterTestBundles()
                 "account": 1213
             })JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "accountNotString"
+            .expectedErrorMessage = "accountNotString",
         },
         ParameterTestBundle{
             .testName = "AccountMissing",
             .testJson = R"JSON({
             })JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "Required field 'account' missing"
+            .expectedErrorMessage = "Required field 'account' missing",
         },
         ParameterTestBundle{
             .testName = "AccountInvalid",
@@ -102,7 +104,7 @@ generateParameterTestBundles()
                 "account": "1213"
             })JSON",
             .expectedError = "actMalformed",
-            .expectedErrorMessage = "accountMalformed"
+            .expectedErrorMessage = "accountMalformed",
         },
         ParameterTestBundle{
             .testName = "LedgerIndexInvalid",
@@ -114,7 +116,7 @@ generateParameterTestBundles()
                 kAccount
             ),
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "ledgerIndexMalformed"
+            .expectedErrorMessage = "ledgerIndexMalformed",
         },
         ParameterTestBundle{
             .testName = "LedgerHashInvalid",
@@ -126,7 +128,7 @@ generateParameterTestBundles()
                 kAccount
             ),
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "ledger_hashMalformed"
+            .expectedErrorMessage = "ledger_hashMalformed",
         },
         ParameterTestBundle{
             .testName = "LedgerHashNotString",
@@ -138,7 +140,7 @@ generateParameterTestBundles()
                 kAccount
             ),
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "ledger_hashNotString"
+            .expectedErrorMessage = "ledger_hashNotString",
         },
         ParameterTestBundle{
             .testName = "WalletsNotStringOrArrayV1",
@@ -150,7 +152,7 @@ generateParameterTestBundles()
                 kAccount
             ),
             .expectedError = "invalidHotWallet",
-            .expectedErrorMessage = "hotwalletNotStringOrArray"
+            .expectedErrorMessage = "hotwalletNotStringOrArray",
         },
         ParameterTestBundle{
             .testName = "WalletsNotStringAccountV1",
@@ -162,7 +164,7 @@ generateParameterTestBundles()
                 kAccount
             ),
             .expectedError = "invalidHotWallet",
-            .expectedErrorMessage = "hotwalletMalformed"
+            .expectedErrorMessage = "hotwalletMalformed",
         },
         ParameterTestBundle{
             .testName = "WalletsInvalidAccountV1",
@@ -174,7 +176,7 @@ generateParameterTestBundles()
                 kAccount
             ),
             .expectedError = "invalidHotWallet",
-            .expectedErrorMessage = "hotwalletMalformed"
+            .expectedErrorMessage = "hotwalletMalformed",
         },
         ParameterTestBundle{
             .testName = "WalletInvalidAccountV1",
@@ -186,7 +188,7 @@ generateParameterTestBundles()
                 kAccount
             ),
             .expectedError = "invalidHotWallet",
-            .expectedErrorMessage = "hotwalletMalformed"
+            .expectedErrorMessage = "hotwalletMalformed",
         },
         ParameterTestBundle{
             .testName = "WalletsNotStringOrArrayV2",
@@ -199,7 +201,7 @@ generateParameterTestBundles()
             ),
             .expectedError = "invalidParams",
             .expectedErrorMessage = "hotwalletNotStringOrArray",
-            .apiVersion = kApiVersion
+            .apiVersion = kApiVersion,
         },
         ParameterTestBundle{
             .testName = "WalletsNotStringAccountV2",
@@ -212,7 +214,7 @@ generateParameterTestBundles()
             ),
             .expectedError = "invalidParams",
             .expectedErrorMessage = "hotwalletMalformed",
-            .apiVersion = kApiVersion
+            .apiVersion = kApiVersion,
         },
         ParameterTestBundle{
             .testName = "WalletsInvalidAccountV2",
@@ -225,7 +227,7 @@ generateParameterTestBundles()
             ),
             .expectedError = "invalidParams",
             .expectedErrorMessage = "hotwalletMalformed",
-            .apiVersion = kApiVersion
+            .apiVersion = kApiVersion,
         },
         ParameterTestBundle{
             .testName = "WalletInvalidAccountV2",
@@ -238,7 +240,7 @@ generateParameterTestBundles()
             ),
             .expectedError = "invalidParams",
             .expectedErrorMessage = "hotwalletMalformed",
-            .apiVersion = kApiVersion
+            .apiVersion = kApiVersion,
         },
     };
 }
@@ -441,12 +443,14 @@ generateNormalPathTestBundles()
         NormalTestBundle{
             .testName = "AllBranches",
             .mockedDir = createOwnerDirLedgerObject(
-                {xrpl::uint256{kIndex2},
-                 xrpl::uint256{kIndex2},
-                 xrpl::uint256{kIndex2},
-                 xrpl::uint256{kIndex2},
-                 xrpl::uint256{kIndex2},
-                 xrpl::uint256{kIndex2}},
+                {
+                    xrpl::uint256{kIndex2},
+                    xrpl::uint256{kIndex2},
+                    xrpl::uint256{kIndex2},
+                    xrpl::uint256{kIndex2},
+                    xrpl::uint256{kIndex2},
+                    xrpl::uint256{kIndex2},
+                },
                 kIndex1
             ),
             .mockedObjects =
@@ -471,7 +475,7 @@ generateNormalPathTestBundles()
                     createRippleStateLedgerObject(
                         "JPY", kIssuer, -50, kAccount, 10, kAccount3, 20, kTxnId, 123
                     ),
-                    frozenState
+                    frozenState,
 
                 },
             .expectedJson = fmt::format(
@@ -520,14 +524,17 @@ generateNormalPathTestBundles()
                 kAccount3,
                 kAccount
             ),
-            .hotwallet = fmt::format(R"("hotwallet": "{}")", kAccount2)
+            .hotwallet = fmt::format(R"("hotwallet": "{}")", kAccount2),
         },
         NormalTestBundle{
             .testName = "NoHotwallet",
             .mockedDir = createOwnerDirLedgerObject({xrpl::uint256{kIndex2}}, kIndex1),
-            .mockedObjects = std::vector{createRippleStateLedgerObject(
-                "JPY", kIssuer, -50, kAccount, 10, kAccount3, 20, kTxnId, 123
-            )},
+            .mockedObjects =
+                std::vector{
+                    createRippleStateLedgerObject(
+                        "JPY", kIssuer, -50, kAccount, 10, kAccount3, 20, kTxnId, 123
+                    ),
+                },
             .expectedJson = fmt::format(
                 R"JSON({{
                     "obligations": {{
@@ -539,7 +546,7 @@ generateNormalPathTestBundles()
                 }})JSON",
                 kAccount
             ),
-            .hotwallet = R"("ledger_index" : "validated")"
+            .hotwallet = R"("ledger_index" : "validated")",
         },
         NormalTestBundle{
             .testName = "ObligationOverflow",
@@ -558,15 +565,17 @@ generateNormalPathTestBundles()
                 }})JSON",
                 kAccount
             ),
-            .hotwallet = R"("ledger_index" : "validated")"
+            .hotwallet = R"("ledger_index" : "validated")",
         },
         NormalTestBundle{
             .testName = "HighID",
             .mockedDir = createOwnerDirLedgerObject(
-                {xrpl::uint256{kIndex2},
-                 xrpl::uint256{kIndex2},
-                 xrpl::uint256{kIndex2},
-                 xrpl::uint256{kIndex2}},
+                {
+                    xrpl::uint256{kIndex2},
+                    xrpl::uint256{kIndex2},
+                    xrpl::uint256{kIndex2},
+                    xrpl::uint256{kIndex2},
+                },
                 kIndex1
             ),
             .mockedObjects =
@@ -584,7 +593,7 @@ generateNormalPathTestBundles()
                     ),
                     createRippleStateLedgerObject(
                         "JPY", kIssuer, -50, kAccount3, 10, kAccount, 20, kTxnId, 123
-                    )
+                    ),
                 },
             .expectedJson = fmt::format(
                 R"JSON({{
@@ -619,7 +628,7 @@ generateNormalPathTestBundles()
                 kAccount3,
                 kAccount
             ),
-            .hotwallet = fmt::format(R"("hotwallet": "{}")", kAccount2)
+            .hotwallet = fmt::format(R"("hotwallet": "{}")", kAccount2),
         },
         NormalTestBundle{
             .testName = "HotWalletArray",
@@ -636,7 +645,7 @@ generateNormalPathTestBundles()
                     ),
                     createRippleStateLedgerObject(
                         "EUR", kIssuer, -30, kAccount, 100, kAccount3, 200, kTxnId, 123
-                    )
+                    ),
 
                 },
             .expectedJson = fmt::format(
@@ -667,7 +676,7 @@ generateNormalPathTestBundles()
                 kAccount2,
                 kAccount
             ),
-            .hotwallet = fmt::format(R"("hotwallet": ["{}", "{}"])", kAccount2, kAccount3)
+            .hotwallet = fmt::format(R"("hotwallet": ["{}", "{}"])", kAccount2, kAccount3),
         },
     };
 }
@@ -744,6 +753,21 @@ generateEscrowTestBundles()
     auto escrow3 = createEscrowLedgerObject(kAccount, kAccount2);
     escrow3.setFieldAmount(xrpl::sfAmount, xrpl::STAmount(getIssue("USD", kIssuer), 50));
 
+    // Escrow with an MPT, which is not included in gateway balances
+    auto escrowMpt = createEscrowLedgerObject(kAccount, kAccount2);
+    escrowMpt.setFieldAmount(
+        xrpl::sfAmount,
+        xrpl::STAmount(
+            xrpl::MPTAmount{100},
+            xrpl::MPTIssue{xrpl::makeMptID(1, getAccountIdWithString(kIssuer))}
+        )
+    );
+
+    // Obligation of 10 USD to kAccount2
+    auto const obligation = createRippleStateLedgerObject(
+        "USD", kIssuer, -10, kAccount, 100, kAccount2, 200, kTxnId, 123
+    );
+
     return std::vector<EscrowTestBundle>{
         EscrowTestBundle{
             .testName = "SingleEscrowXRP",
@@ -758,7 +782,7 @@ generateEscrowTestBundles()
                 }})JSON",
                 kAccount,
                 kLedgerHash
-            )
+            ),
         },
         EscrowTestBundle{
             .testName = "MultipleEscrowXRP",
@@ -775,7 +799,7 @@ generateEscrowTestBundles()
                 }})JSON",
                 kAccount,
                 kLedgerHash
-            )
+            ),
         },
         EscrowTestBundle{
             .testName = "EscrowNonXRP",
@@ -790,7 +814,7 @@ generateEscrowTestBundles()
                 }})JSON",
                 kAccount,
                 kLedgerHash
-            )
+            ),
         },
         EscrowTestBundle{
             .testName = "EscrowMixedCurrencies",
@@ -807,8 +831,42 @@ generateEscrowTestBundles()
                 }})JSON",
                 kAccount,
                 kLedgerHash
-            )
-        }
+            ),
+        },
+        EscrowTestBundle{
+            .testName = "EscrowMPTSkipped",
+            .mockedDir = createOwnerDirLedgerObject(
+                {xrpl::uint256{kIndex2}, xrpl::uint256{kIndex2}}, kIndex1
+            ),
+            .mockedObjects = std::vector{escrowMpt, obligation},
+            .expectedJson = fmt::format(
+                R"JSON({{
+                    "obligations": {{"USD": "10"}},
+                    "account": "{}",
+                    "ledger_index": 300,
+                    "ledger_hash": "{}"
+                }})JSON",
+                kAccount,
+                kLedgerHash
+            ),
+        },
+        EscrowTestBundle{
+            .testName = "EscrowMixedCurrenciesWithMPT",
+            .mockedDir = createOwnerDirLedgerObject(
+                {xrpl::uint256{kIndex2}, xrpl::uint256{kIndex2}, xrpl::uint256{kIndex2}}, kIndex1
+            ),
+            .mockedObjects = std::vector{escrow1, escrowMpt, escrow3},
+            .expectedJson = fmt::format(
+                R"JSON({{
+                    "locked": {{"XRP": "100", "USD": "50"}},
+                    "account": "{}",
+                    "ledger_index": 300,
+                    "ledger_hash": "{}"
+                }})JSON",
+                kAccount,
+                kLedgerHash
+            ),
+        },
     };
 }
 

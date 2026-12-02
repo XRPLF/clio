@@ -40,22 +40,19 @@ struct SubscriptionSourceConnectionTestsBase : SyncAsioContextTest {
     [[maybe_unused]] TestWsConnection
     serverConnection(boost::asio::yield_context yield)
     {
-        // The first one is an SSL attempt
-        auto failedConnection = wsServer_.acceptConnection(yield);
-        [&]() { ASSERT_FALSE(failedConnection); }();
+        auto maybeConnection = wsServer_.acceptConnectionSkippingSslAttempt(yield);
+        [&] { ASSERT_TRUE(maybeConnection) << maybeConnection.error().message(); }();
+        auto connection = std::move(maybeConnection).value();
 
-        auto connection = wsServer_.acceptConnection(yield);
-        [&]() { ASSERT_TRUE(connection) << connection.error().message(); }();
-
-        auto message = connection->receive(yield);
-        [&]() {
+        auto message = connection.receive(yield);
+        [&] {
             ASSERT_TRUE(message);
             EXPECT_EQ(
                 message.value(),
                 R"JSON({"command":"subscribe","streams":["ledger","manifests","validations","transactions_proposed"]})JSON"
             );
         }();
-        return std::move(connection).value();
+        return connection;
     }
 
 protected:
@@ -87,13 +84,13 @@ struct SubscriptionSourceConnectionTests : util::prometheus::WithPrometheus,
 
 TEST_F(SubscriptionSourceConnectionTests, ConnectionFailed)
 {
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 }
 
 TEST_F(SubscriptionSourceConnectionTests, ConnectionFailed_Retry_ConnectionFailed)
 {
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([]() {}).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([] {}).WillOnce([this] {
         stopSubscriptionSource();
     });
     runContext();
@@ -107,19 +104,19 @@ TEST_F(SubscriptionSourceConnectionTests, ReadError)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 }
 
 TEST_F(SubscriptionSourceConnectionTests, ReadTimeout)
 {
     util::spawn(ctx_, [this](boost::asio::yield_context yield) {
-        auto connection = serverConnection(yield);
+        auto const connection = serverConnection(yield);
         std::this_thread::sleep_for(std::chrono::milliseconds{10});
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 }
 
@@ -133,7 +130,7 @@ TEST_F(SubscriptionSourceConnectionTests, ReadError_Reconnect)
     });
 
     EXPECT_CALL(onConnectHook_, Call()).Times(2);
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([]() {}).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([] {}).WillOnce([this] {
         stopSubscriptionSource();
     });
     runContext();
@@ -147,10 +144,10 @@ TEST_F(SubscriptionSourceConnectionTests, IsConnected)
         connection.close(yield);
     });
 
-    EXPECT_CALL(onConnectHook_, Call()).WillOnce([this]() {
+    EXPECT_CALL(onConnectHook_, Call()).WillOnce([this] {
         EXPECT_TRUE(subscriptionSource_.isConnected());
     });
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] {
         EXPECT_FALSE(subscriptionSource_.isConnected());
         stopSubscriptionSource();
     });
@@ -163,7 +160,7 @@ struct SubscriptionSourceReadTestsBase : public SubscriptionSourceConnectionTest
     {
         auto connection = serverConnection(yield);
         auto error = connection.send(message, yield);
-        [&]() { ASSERT_FALSE(error) << *error; }();
+        [&] { ASSERT_FALSE(error) << *error; }();
         return connection;
     }
 };
@@ -182,7 +179,7 @@ TEST_F(SubscriptionSourceReadTests, GotWrongMessage_Reconnect)
     });
 
     EXPECT_CALL(onConnectHook_, Call()).Times(2);
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([]() {}).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([] {}).WillOnce([this] {
         stopSubscriptionSource();
     });
     runContext();
@@ -196,7 +193,7 @@ TEST_F(SubscriptionSourceReadTests, GotResult)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 }
 
@@ -209,7 +206,7 @@ TEST_F(SubscriptionSourceReadTests, GotResultWithLedgerIndex)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     EXPECT_CALL(*networkValidatedLedgers_, push(123));
     runContext();
 }
@@ -226,7 +223,7 @@ TEST_F(SubscriptionSourceReadTests, GotResultWithLedgerIndexAsString_Reconnect)
     });
 
     EXPECT_CALL(onConnectHook_, Call()).Times(2);
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([]() {}).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([] {}).WillOnce([this] {
         stopSubscriptionSource();
     });
     runContext();
@@ -244,7 +241,7 @@ TEST_F(SubscriptionSourceReadTests, GotResultWithValidatedLedgersAsNumber_Reconn
     });
 
     EXPECT_CALL(onConnectHook_, Call()).Times(2);
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([]() {}).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([] {}).WillOnce([this] {
         stopSubscriptionSource();
     });
     runContext();
@@ -270,7 +267,7 @@ TEST_F(SubscriptionSourceReadTests, GotResultWithValidatedLedgers)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 
     EXPECT_TRUE(subscriptionSource_.hasLedger(123));
@@ -299,7 +296,7 @@ TEST_F(SubscriptionSourceReadTests, GotResultWithValidatedLedgersWrongValue_Reco
     });
 
     EXPECT_CALL(onConnectHook_, Call()).Times(2);
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([]() {}).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([] {}).WillOnce([this] {
         stopSubscriptionSource();
     });
     runContext();
@@ -321,7 +318,7 @@ TEST_F(SubscriptionSourceReadTests, GotResultWithLedgerIndexAndValidatedLedgers)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     EXPECT_CALL(*networkValidatedLedgers_, push(123));
     runContext();
 
@@ -341,7 +338,7 @@ TEST_F(SubscriptionSourceReadTests, GotLedgerClosed)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 }
 
@@ -356,7 +353,7 @@ TEST_F(SubscriptionSourceReadTests, GotLedgerClosedForwardingIsSet)
 
     EXPECT_CALL(onConnectHook_, Call());
     EXPECT_CALL(onLedgerClosedHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this] {
         EXPECT_FALSE(subscriptionSource_.isForwarding());
         stopSubscriptionSource();
     });
@@ -372,7 +369,7 @@ TEST_F(SubscriptionSourceReadTests, GotLedgerClosedWithLedgerIndex)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     EXPECT_CALL(*networkValidatedLedgers_, push(123));
     runContext();
 }
@@ -390,7 +387,7 @@ TEST_F(SubscriptionSourceReadTests, GotLedgerClosedWithLedgerIndexAsString_Recon
     });
 
     EXPECT_CALL(onConnectHook_, Call()).Times(2);
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([]() {}).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([] {}).WillOnce([this] {
         stopSubscriptionSource();
     });
     runContext();
@@ -409,7 +406,7 @@ TEST_F(SubscriptionSourceReadTests, GorLedgerClosedWithValidatedLedgersAsNumber_
     });
 
     EXPECT_CALL(onConnectHook_, Call()).Times(2);
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([]() {}).WillOnce([this]() {
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([] {}).WillOnce([this] {
         stopSubscriptionSource();
     });
     runContext();
@@ -430,7 +427,7 @@ TEST_F(SubscriptionSourceReadTests, GotLedgerClosedWithValidatedLedgers)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 
     EXPECT_FALSE(subscriptionSource_.hasLedger(0));
@@ -455,7 +452,7 @@ TEST_F(SubscriptionSourceReadTests, GotLedgerClosedWithLedgerIndexAndValidatedLe
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     EXPECT_CALL(*networkValidatedLedgers_, push(123));
     runContext();
 
@@ -475,7 +472,7 @@ TEST_F(SubscriptionSourceReadTests, GotTransactionIsForwardingFalse)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 }
 
@@ -490,7 +487,7 @@ TEST_F(SubscriptionSourceReadTests, GotTransactionIsForwardingTrue)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this] { stopSubscriptionSource(); });
     EXPECT_CALL(*subscriptionManager_, forwardProposedTransaction(message));
     runContext();
 }
@@ -499,7 +496,8 @@ TEST_F(SubscriptionSourceReadTests, GotTransactionWithMetaIsForwardingFalse)
 {
     subscriptionSource_.setForwarding(true);
     boost::json::object const message = {
-        {"transaction", "some_transaction_data"}, {"meta", "some_meta_data"}
+        {"transaction", "some_transaction_data"},
+        {"meta", "some_meta_data"},
     };
 
     util::spawn(ctx_, [&message, this](boost::asio::yield_context yield) {
@@ -508,7 +506,7 @@ TEST_F(SubscriptionSourceReadTests, GotTransactionWithMetaIsForwardingFalse)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this] { stopSubscriptionSource(); });
     EXPECT_CALL(*subscriptionManager_, forwardProposedTransaction(message)).Times(0);
     runContext();
 }
@@ -521,7 +519,7 @@ TEST_F(SubscriptionSourceReadTests, GotValidationReceivedIsForwardingFalse)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 }
 
@@ -536,7 +534,7 @@ TEST_F(SubscriptionSourceReadTests, GotValidationReceivedIsForwardingTrue)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this] { stopSubscriptionSource(); });
     EXPECT_CALL(*subscriptionManager_, forwardValidation(message));
     runContext();
 }
@@ -549,7 +547,7 @@ TEST_F(SubscriptionSourceReadTests, GotManiefstReceivedIsForwardingFalse)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 }
 
@@ -564,7 +562,7 @@ TEST_F(SubscriptionSourceReadTests, GotManifestReceivedIsForwardingTrue)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(true)).WillOnce([this] { stopSubscriptionSource(); });
     EXPECT_CALL(*subscriptionManager_, forwardManifest(message));
     runContext();
 }
@@ -577,7 +575,7 @@ TEST_F(SubscriptionSourceReadTests, LastMessageTime)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     runContext();
 
     auto const actualLastTimeMessage = subscriptionSource_.lastMessageTime();
@@ -592,6 +590,8 @@ struct SubscriptionSourcePrometheusCounterTests : util::prometheus::WithMockProm
 
 TEST_F(SubscriptionSourcePrometheusCounterTests, LastMessageTime)
 {
+    // const& triggers a GCC -Wdangling-reference false positive
+    // NOLINTNEXTLINE(misc-const-correctness)
     auto& lastMessageTimeMock = makeMock<util::prometheus::GaugeInt>(
         "subscription_source_last_message_time",
         fmt::format("{{source=\"127.0.0.1:{}\"}}", wsServer_.port())
@@ -602,7 +602,7 @@ TEST_F(SubscriptionSourcePrometheusCounterTests, LastMessageTime)
     });
 
     EXPECT_CALL(onConnectHook_, Call());
-    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this]() { stopSubscriptionSource(); });
+    EXPECT_CALL(onDisconnectHook_, Call(false)).WillOnce([this] { stopSubscriptionSource(); });
     EXPECT_CALL(lastMessageTimeMock, set).WillOnce([](int64_t value) {
         auto const now = std::chrono::duration_cast<std::chrono::seconds>(
                              std::chrono::system_clock::now().time_since_epoch()

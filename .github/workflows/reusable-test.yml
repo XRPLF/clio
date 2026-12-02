@@ -70,7 +70,7 @@ jobs:
           code_coverage: false
           sanitizers: ${{ inputs.sanitizers }}
 
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: clio_tests_${{ steps.build_identifier.outputs.build_identifier }}
 
@@ -89,7 +89,7 @@ jobs:
           title: "[${{ inputs.compiler }} ${{ inputs.sanitizers }}] reported issues"
           body: "Clio tests failed one or more sanitizers checks when built with `${{ inputs.compiler }}` and the `${{ inputs.sanitizers }}` sanitizers."
           labels: "bug"
-          assignees: "godexsoft,kuznetsss,mathbunnyru"
+          assignees: "godexsoft,mathbunnyru"
 
       - name: Fail the job if clio_tests failed
         if: ${{ steps.run_clio_tests.outcome == 'failure' }}
@@ -166,7 +166,7 @@ jobs:
               sleep 1
           done
 
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: clio_integration_tests_${{ steps.build_identifier.outputs.build_identifier }}
 

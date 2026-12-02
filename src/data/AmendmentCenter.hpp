@@ -25,6 +25,12 @@
 #include <string>
 #include <vector>
 
+/**
+ * @brief Declare a static WritingAmendmentKey member named after the amendment and register the
+ * amendment as supported by Clio.
+ *
+ * @param name The amendment name; used both as the member identifier and (stringized) as the key
+ */
 #define REGISTER(name)                                   \
     inline static impl::WritingAmendmentKey const name = \
         impl::WritingAmendmentKey(std::string(BOOST_PP_STRINGIZE(name)))
@@ -146,6 +152,17 @@ struct Amendments {
     REGISTER(fixCleanup3_3_0);
     REGISTER(fixCleanup3_4_0);
 
+    // These amendments are added because of libxrpl 3.5.0
+    REGISTER(fixBatchV1_2);
+    REGISTER(fixCleanup3_5_0);
+
+    // These amendments are added because of libxrpl 3.5.0, but they are not supported by xrpld
+    // 3.5.0 yet. They change the protocol, so Clio might need some work once xrpld supports them
+    REGISTER(ConfidentialMPTKeyRotation);
+    REGISTER(LendingProtocolV1_2);
+    REGISTER(SmartEscrow);
+    REGISTER(Cosign);
+
     // Obsolete but supported by libxrpl
     REGISTER(CryptoConditionsSuite);
     REGISTER(NonFungibleTokensV1);
@@ -265,7 +282,7 @@ public:
     /**
      * @brief Get an amendment by its key
 
-     * @param key The amendment key from @see Amendments
+     * @param key The amendment key from @ref Amendments
      * @return The amendment as a const ref; asserts if the amendment is unknown
      */
     [[nodiscard]] Amendment const&

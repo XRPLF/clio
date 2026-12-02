@@ -9,11 +9,13 @@ namespace util {
 
 /**
  * @brief Atomic wrapper for integral and floating point types
+ *
+ * @tparam NumberType The integral or floating point type to wrap
  */
 template <SomeNumberType NumberType>
 class Atomic {
 public:
-    using ValueType = NumberType;
+    using ValueType = NumberType;  ///< The type of the stored value
 
     Atomic() = default;
 
@@ -44,20 +46,7 @@ public:
     void
     add(ValueType const value)
     {
-        if constexpr (std::is_integral_v<ValueType>) {
-            value_.fetch_add(value);
-        } else {
-#if __cpp_lib_atomic_float >= 201711L
-            value_.fetch_add(value);
-#else
-            // Workaround for atomic float not being supported by the standard library
-            // compare_exchange_weak returns false if the value is not exchanged and updates the
-            // current value
-            auto current = value_.load();
-            while (!value_.compare_exchange_weak(current, current + value)) {
-            }
-#endif
-        }
+        value_.fetch_add(value);
     }
 
     /**
@@ -86,6 +75,11 @@ private:
     std::atomic<ValueType> value_{0};
 };
 
+/**
+ * @brief Unique pointer to an Atomic
+ *
+ * @tparam NumberType The integral or floating point type to wrap
+ */
 template <SomeNumberType NumberType>
 using AtomicPtr = std::unique_ptr<Atomic<NumberType>>;
 

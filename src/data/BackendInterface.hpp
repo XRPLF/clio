@@ -64,21 +64,21 @@ public:
 };
 
 /**
- * @brief Delay before the first retry in @ref retryOnTimeout().
+ * @brief Delay before the first retry in the retry functions.
  */
 static constexpr std::chrono::milliseconds kDefaultWaitBetweenRetry{500};
 
 /**
- * @brief Default upper bound for the exponential backoff in @ref retryOnTimeout().
+ * @brief Default upper bound for the exponential backoff in the retry functions.
  */
 static constexpr std::chrono::milliseconds kMaxWaitBetweenRetry{5'000};
 
 /**
- * @brief Default delays for @ref retryOnTimeout().
+ * @brief Default delays for the retry functions.
  */
 static constexpr util::Retry::Delays kDefaultRetryDelays{
     .initial = kDefaultWaitBetweenRetry,
-    .max = kDefaultWaitBetweenRetry
+    .max = kDefaultWaitBetweenRetry,
 };
 
 /**
@@ -202,7 +202,7 @@ template <typename FnType>
 auto
 synchronousAndRetryOnTimeout(FnType&& func, util::Retry::Delays delays = kDefaultRetryDelays)
 {
-    return retryOnTimeout([&]() { return synchronous(func); }, delays);
+    return retryOnTimeout([&] { return synchronous(func); }, delays);
 }
 
 /**
@@ -1005,4 +1005,7 @@ private:
 };
 
 }  // namespace data
+/**
+ * @brief Global-namespace alias for data::BackendInterface
+ */
 using BackendInterface = data::BackendInterface;

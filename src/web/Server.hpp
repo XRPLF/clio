@@ -343,7 +343,7 @@ private:
         }
 
         if (!ec) {
-            auto ctxRef = ctx_
+            auto const ctxRef = ctx_
                 ? std::optional<std::reference_wrapper<boost::asio::ssl::context>>{*ctx_}
                 : std::nullopt;
 
@@ -367,6 +367,8 @@ private:
 
 /**
  * @brief The final type of the HttpServer used by Clio.
+ *
+ * @tparam HandlerType The server handler that processes incoming requests
  */
 template <typename HandlerType>
 using HttpServer = Server<HttpSession, SslHttpSession, HandlerType>;

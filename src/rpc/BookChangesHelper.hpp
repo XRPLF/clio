@@ -37,13 +37,13 @@ namespace rpc {
  * @brief Represents an entry in the book_changes' changes array.
  */
 struct BookChange {
-    xrpl::STAmount sideAVolume;
-    xrpl::STAmount sideBVolume;
-    xrpl::STAmount highRate;
-    xrpl::STAmount lowRate;
-    xrpl::STAmount openRate;
-    xrpl::STAmount closeRate;
-    std::optional<xrpl::uint256> domain;
+    xrpl::STAmount sideAVolume;           ///< Total volume traded on side A (currency_a)
+    xrpl::STAmount sideBVolume;           ///< Total volume traded on side B (currency_b)
+    xrpl::STAmount highRate;              ///< Highest exchange rate (A/B) seen in the ledger
+    xrpl::STAmount lowRate;               ///< Lowest exchange rate (A/B) seen in the ledger
+    xrpl::STAmount openRate;              ///< Exchange rate (A/B) of the first change in the ledger
+    xrpl::STAmount closeRate;             ///< Exchange rate (A/B) of the last change in the ledger
+    std::optional<xrpl::uint256> domain;  ///< Permissioned domain of the last changed offer, if any
 };
 
 /**
@@ -144,7 +144,7 @@ private:
             auto const g = to_string(deltaGets.get<xrpl::Issue>());
             auto const p = to_string(deltaPays.get<xrpl::Issue>());
 
-            auto const noswap = [&]() {
+            auto const noswap = [&] {
                 if (isXRP(deltaGets))
                     return true;
                 return isXRP(deltaPays) ? false : (g < p);
@@ -232,11 +232,11 @@ private:
 inline void
 tag_invoke(boost::json::value_from_tag, boost::json::value& jv, BookChange const& change)
 {
-    auto amountStr = [](xrpl::STAmount const& amount) -> std::string {
+    auto const amountStr = [](xrpl::STAmount const& amount) -> std::string {
         return isXRP(amount) ? to_string(amount.xrp()) : to_string(amount.iou());
     };
 
-    auto currencyStr = [](xrpl::STAmount const& amount) -> std::string {
+    auto const currencyStr = [](xrpl::STAmount const& amount) -> std::string {
         return isXRP(amount) ? "XRP_drops" : to_string(amount.get<xrpl::Issue>());
     };
 

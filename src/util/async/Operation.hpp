@@ -68,7 +68,7 @@ struct BasicScheduledOperation : util::MoveTracker {
         }
 
         [[nodiscard]] OpType&
-        get()
+        waitForOperation()
         {
             std::unique_lock lock{m_};
             ready_.wait(lock, [this] { return op_.has_value(); });
@@ -106,13 +106,13 @@ struct BasicScheduledOperation : util::MoveTracker {
     [[nodiscard]] auto
     get()
     {
-        return state->get().get();
+        return state->waitForOperation().get();
     }
 
     void
     wait() noexcept
     {
-        state->get().wait();
+        state->waitForOperation().wait();
     }
 
     void
@@ -125,7 +125,7 @@ struct BasicScheduledOperation : util::MoveTracker {
     requestStop() noexcept
         requires(SomeStoppableOperation<OpType>)
     {
-        state->get().requestStop();
+        state->waitForOperation().requestStop();
     }
 
     void
@@ -164,6 +164,9 @@ public:
     {
     }
 
+    /**
+     * @brief Destroy the Stoppable Operation object, requesting a stop unless it was moved from
+     */
     ~StoppableOperation() override
     {
         if (not wasMoved())
@@ -223,6 +226,7 @@ public:
      * @brief Construct a new Repeating Operation object
      * @note The first invocation of the user-provided function happens with no delay
      *
+     * @tparam FnType The type of the user-provided function; must be invocable with no arguments
      * @param executor The executor to operate on
      * @param interval Time to wait before repeating the user-provided block of code
      * @param fn The function to execute repeatedly
@@ -235,6 +239,9 @@ public:
         repeat_.start(interval, action_);
     }
 
+    /**
+     * @brief Destroy the Repeating Operation object, aborting it unless it was moved from
+     */
     ~RepeatingOperation() override
     {
         if (not wasMoved())

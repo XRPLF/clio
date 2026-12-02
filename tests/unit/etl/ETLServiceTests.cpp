@@ -122,6 +122,13 @@ struct MockInitialLoadObserver : etl::InitialLoadObserverInterface {
 struct MockTaskManager : etl::TaskManagerInterface {
     MOCK_METHOD(void, run, (std::size_t), (override));
     MOCK_METHOD(void, stop, (), (override));
+    MOCK_METHOD(void, die, ());
+
+    // The real TaskManager stops and waits for its loader in the destructor
+    ~MockTaskManager() override
+    {
+        die();
+    }
 };
 
 struct MockTaskManagerProvider : etl::TaskManagerProviderInterface {
@@ -178,10 +185,14 @@ protected:
     SameThreadTestContext ctx_;
     util::config::ClioConfigDefinition config_{
         {"read_only", ConfigValue{ConfigType::Boolean}.defaultValue(false)},
-        {"start_sequence",
-         ConfigValue{ConfigType::Integer}.optional().withConstraint(gValidateUint32)},
-        {"finish_sequence",
-         ConfigValue{ConfigType::Integer}.optional().withConstraint(gValidateUint32)},
+        {
+            "start_sequence",
+            ConfigValue{ConfigType::Integer}.optional().withConstraint(gValidateUint32),
+        },
+        {
+            "finish_sequence",
+            ConfigValue{ConfigType::Integer}.optional().withConstraint(gValidateUint32),
+        },
         {"extractor_threads", ConfigValue{ConfigType::Integer}.defaultValue(4)},
         {"io_threads", ConfigValue{ConfigType::Integer}.defaultValue(2)},
         {"cache.num_diffs", ConfigValue{ConfigType::Integer}.defaultValue(32)},
@@ -189,7 +200,7 @@ protected:
         {"cache.num_cursors_from_diff", ConfigValue{ConfigType::Integer}.defaultValue(0)},
         {"cache.num_cursors_from_account", ConfigValue{ConfigType::Integer}.defaultValue(0)},
         {"cache.page_fetch_size", ConfigValue{ConfigType::Integer}.defaultValue(512)},
-        {"cache.load", ConfigValue{ConfigType::String}.defaultValue("async")}
+        {"cache.load", ConfigValue{ConfigType::String}.defaultValue("async")},
     };
     MockSubscriptionManagerSharedPtr subscriptions_;
     std::shared_ptr<testing::NiceMock<MockLoadBalancer>> balancer_ =
@@ -245,8 +256,8 @@ TEST_F(ETLServiceTests, GetInfoWithoutLastPublish)
         .WillOnce(testing::Return(std::chrono::system_clock::time_point{}));
     EXPECT_CALL(*publisher_, lastPublishAgeSeconds()).WillRepeatedly(testing::Return(0));
 
-    auto result = service_.getInfo();
-    auto expectedResult = boost::json::parse(R"JSON({
+    auto const result = service_.getInfo();
+    auto const expectedResult = boost::json::parse(R"JSON({
         "etl_sources": [{"test": "value"}],
         "is_writer": 0,
         "read_only": 0
@@ -264,8 +275,8 @@ TEST_F(ETLServiceTests, GetInfoWithLastPublish)
         .WillOnce(testing::Return(std::chrono::system_clock::now()));
     EXPECT_CALL(*publisher_, lastPublishAgeSeconds()).WillOnce(testing::Return(42));
 
-    auto result = service_.getInfo();
-    auto expectedResult = boost::json::parse(R"JSON({
+    auto const result = service_.getInfo();
+    auto const expectedResult = boost::json::parse(R"JSON({
         "etl_sources": [{"test": "value"}],
         "is_writer": 0,
         "read_only": 0,
@@ -289,7 +300,7 @@ TEST_F(ETLServiceTests, GetETLState)
 {
     EXPECT_CALL(*balancer_, getETLState()).WillOnce(testing::Return(etl::ETLState{}));
 
-    auto result = service_.getETLState();
+    auto const result = service_.getETLState();
     EXPECT_TRUE(result.has_value());
 }
 
@@ -304,8 +315,8 @@ TEST_F(ETLServiceTests, LastCloseAgeSeconds)
 TEST_F(ETLServiceTests, RunWithEmptyDatabase)
 {
     auto mockTaskManager = std::make_unique<testing::NiceMock<MockTaskManager>>();
-    auto& mockTaskManagerRef = *mockTaskManager;
-    auto ledgerData = createTestData(kSeq);
+    auto const& mockTaskManagerRef = *mockTaskManager;
+    auto const ledgerData = createTestData(kSeq);
     EXPECT_FALSE(systemState_->etlStarted);
 
     testing::Sequence const s;
@@ -388,7 +399,7 @@ TEST_F(ETLServiceTests, WaitForValidatedLedgerIsAborted)
 TEST_F(ETLServiceTests, HandlesWriteConflictInMonitorSubscription)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
     std::function<void(uint32_t)> capturedCallback;
 
     EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
@@ -424,7 +435,7 @@ TEST_F(ETLServiceTests, HandlesWriteConflictInMonitorSubscription)
 TEST_F(ETLServiceTests, NormalFlowInMonitorSubscription)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
     std::function<void(uint32_t)> capturedCallback;
 
     EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
@@ -464,7 +475,7 @@ TEST_F(ETLServiceTests, NormalFlowInMonitorSubscription)
 TEST_F(ETLServiceTests, AttemptTakeoverWriter)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
     std::function<void()> capturedDbStalledCallback;
 
     EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
@@ -495,7 +506,7 @@ TEST_F(ETLServiceTests, AttemptTakeoverWriter)
     systemState_->isWriting = false;         // but starts in readonly as usual
 
     auto mockTaskManager = std::make_unique<testing::NiceMock<MockTaskManager>>();
-    auto& mockTaskManagerRef = *mockTaskManager;
+    auto const& mockTaskManagerRef = *mockTaskManager;
     EXPECT_CALL(mockTaskManagerRef, run);
 
     EXPECT_CALL(*taskManagerProvider_, make(testing::_, testing::_, kSeq + 1, testing::_))
@@ -518,7 +529,7 @@ TEST_F(ETLServiceTests, AttemptTakeoverWriter)
 TEST_F(ETLServiceTests, GiveUpWriterAfterWriteConflict)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
 
     std::function<void(uint32_t)> capturedCallback;
 
@@ -613,7 +624,7 @@ TEST_F(ETLServiceTests, RunStopsIfInitialLoadIsCancelledByBalancer)
 TEST_F(ETLServiceTests, DbStalledDoesNotTriggerSignalWhenStrictReadonly)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
     std::function<void()> capturedDbStalledCallback;
 
     EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
@@ -652,7 +663,7 @@ TEST_F(ETLServiceTests, DbStalledDoesNotTriggerSignalWhenStrictReadonly)
 TEST_F(ETLServiceTests, DbStalledDoesNotTriggerSignalWhenAlreadyWriting)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
     std::function<void()> capturedDbStalledCallback;
 
     EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
@@ -689,7 +700,7 @@ TEST_F(ETLServiceTests, DbStalledDoesNotTriggerSignalWhenAlreadyWriting)
 TEST_F(ETLServiceTests, CacheUpdatesDependOnActualCacheState_WriterMode)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
     std::function<void(uint32_t)> capturedCallback;
 
     EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
@@ -736,7 +747,7 @@ TEST_F(ETLServiceTests, CacheUpdatesDependOnActualCacheState_WriterMode)
 TEST_F(ETLServiceTests, OnlyCacheUpdatesWhenBackendIsCurrent)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
     std::function<void(uint32_t)> capturedCallback;
     // Set cache to be in sync with DB initially to avoid syncCacheWithDb loop
     backend_->cache().update({}, kSeq, false);
@@ -780,7 +791,7 @@ TEST_F(ETLServiceTests, OnlyCacheUpdatesWhenBackendIsCurrent)
 TEST_F(ETLServiceTests, NoUpdatesWhenBothCacheAndBackendAreCurrent)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
     std::function<void(uint32_t)> capturedCallback;
     // Set cache to be in sync with DB initially to avoid syncCacheWithDb loop
     backend_->cache().update({}, kSeq, false);
@@ -857,13 +868,95 @@ TEST_F(ETLServiceTests, StopWaitsForWriteCommandHandlersToComplete)
     SUCCEED();
 }
 
+TEST_F(ETLServiceTests, StopStopsPublisherBeforeTaskManagerAndMonitor)
+{
+    auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
+    auto& mockMonitorRef = *mockMonitor;
+    // Set cache to be in sync with DB to avoid syncCacheWithDb loop
+    backend_->cache().update({}, kSeq, false);
+
+    EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
+        return std::move(mockMonitor);
+    });
+    EXPECT_CALL(*backend_, hardFetchLedgerRange)
+        .WillRepeatedly(testing::Return(data::LedgerRange{.minSequence = 1, .maxSequence = kSeq}));
+    EXPECT_CALL(*ledgers_, getMostRecent()).WillOnce(testing::Return(kSeq));
+    EXPECT_CALL(*cacheLoader_, load(kSeq));
+
+    service_.run();
+    systemState_->isStrictReadonly = false;
+
+    auto mockTaskManager = std::make_unique<testing::NiceMock<MockTaskManager>>();
+    auto& mockTaskManagerRef = *mockTaskManager;
+    EXPECT_CALL(
+        mockWriteSignalCommandCallback_, Call(etl::SystemState::WriteCommand::StartWriting)
+    );
+    EXPECT_CALL(*taskManagerProvider_, make(testing::_, testing::_, kSeq + 1, testing::_))
+        .WillOnce(testing::Return(std::move(mockTaskManager)));
+    systemState_->writeCommandSignal(etl::SystemState::WriteCommand::StartWriting);
+
+    {
+        // A publish() stuck waiting for a ledger blocks the Monitor strand and, through it, the
+        // loader. The publisher must be stopped before anything that waits on them.
+        testing::InSequence const seq;
+        EXPECT_CALL(*publisher_, stop());
+        EXPECT_CALL(mockTaskManagerRef, stop());
+        EXPECT_CALL(mockMonitorRef, stop());
+    }
+
+    service_.stop();
+
+    // service_'s destructor calls stop() again; only the first call is under test
+    testing::Mock::VerifyAndClearExpectations(publisher_.get());
+    testing::Mock::VerifyAndClearExpectations(&mockTaskManagerRef);
+    testing::Mock::VerifyAndClearExpectations(&mockMonitorRef);
+}
+
+TEST_F(ETLServiceTests, GiveUpWriterStopsTaskManagerBeforeClearingIsWriting)
+{
+    auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
+    // Set cache to be in sync with DB to avoid syncCacheWithDb loop
+    backend_->cache().update({}, kSeq, false);
+
+    EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
+        return std::move(mockMonitor);
+    });
+    EXPECT_CALL(*backend_, hardFetchLedgerRange)
+        .WillRepeatedly(testing::Return(data::LedgerRange{.minSequence = 1, .maxSequence = kSeq}));
+    EXPECT_CALL(*ledgers_, getMostRecent()).WillOnce(testing::Return(kSeq));
+    EXPECT_CALL(*cacheLoader_, load(kSeq));
+
+    service_.run();
+    systemState_->isStrictReadonly = false;
+
+    auto mockTaskManager = std::make_unique<testing::NiceMock<MockTaskManager>>();
+    auto& mockTaskManagerRef = *mockTaskManager;
+    EXPECT_CALL(
+        mockWriteSignalCommandCallback_, Call(etl::SystemState::WriteCommand::StartWriting)
+    );
+    EXPECT_CALL(*taskManagerProvider_, make(testing::_, testing::_, kSeq + 1, testing::_))
+        .WillOnce(testing::Return(std::move(mockTaskManager)));
+    systemState_->writeCommandSignal(etl::SystemState::WriteCommand::StartWriting);
+    ASSERT_TRUE(systemState_->isWriting);
+
+    // An in-flight Loader::load must keep seeing isWriting == true until the task manager (and
+    // so the loader) is fully stopped; otherwise it would skip finishWrites yet report success.
+    EXPECT_CALL(mockWriteSignalCommandCallback_, Call(etl::SystemState::WriteCommand::StopWriting));
+    EXPECT_CALL(mockTaskManagerRef, die()).WillOnce([this] {
+        EXPECT_TRUE(systemState_->isWriting);
+    });
+    systemState_->writeCommandSignal(etl::SystemState::WriteCommand::StopWriting);
+
+    EXPECT_FALSE(systemState_->isWriting);
+}
+
 TEST_F(ETLServiceTests, WriteConflictIsHandledImmediately_NotDelayed)
 {
     // This test verifies that write conflicts are handled immediately via signal,
     // not delayed until the next sequence notification (the old behavior)
 
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
-    auto& mockMonitorRef = *mockMonitor;
+    auto const& mockMonitorRef = *mockMonitor;
     std::function<void(uint32_t)> capturedNewSeqCallback;
 
     EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {

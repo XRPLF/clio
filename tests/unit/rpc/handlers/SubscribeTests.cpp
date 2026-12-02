@@ -49,6 +49,8 @@ constexpr auto kPayS20XrpGetS10UsdBookDir =
     "7B1767D41DBCE79D9585CF9D0262A5FEC45E5206FF524F8B55071AFD498D0000";
 constexpr auto kIndex1 = "1B8590C01B0006EDFA9ED60296DD052DC5E90F99659B25014D08E1BC983515BC";
 constexpr auto kIndex2 = "E6DBAFC99223B42257915A63DFC6B0C032D4070F9A574B255AD97466726FC321";
+constexpr auto kMptIssuanceId1 = "00000001A407AF5856CCF3C42619DAA925813FC955C72983";
+constexpr auto kMptIssuanceId2 = "00000002A407AF5856CCF3C42619DAA925813FC955C72983";
 
 }  // namespace
 
@@ -79,109 +81,109 @@ generateTestValuesForParametersTest()
             .testName = "AccountsNotArray",
             .testJson = R"JSON({"accounts": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn"})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "accountsNotArray"
+            .expectedErrorMessage = "accountsNotArray",
         },
         SubscribeParamTestCaseBundle{
             .testName = "AccountsItemNotString",
             .testJson = R"JSON({"accounts": [123]})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "accounts'sItemNotString"
+            .expectedErrorMessage = "accounts'sItemNotString",
         },
         SubscribeParamTestCaseBundle{
             .testName = "AccountsItemInvalidString",
             .testJson = R"JSON({"accounts": ["123"]})JSON",
             .expectedError = "actMalformed",
-            .expectedErrorMessage = "accounts'sItemMalformed"
+            .expectedErrorMessage = "accounts'sItemMalformed",
         },
         SubscribeParamTestCaseBundle{
             .testName = "AccountsEmptyArray",
             .testJson = R"JSON({"accounts": []})JSON",
             .expectedError = "actMalformed",
-            .expectedErrorMessage = "accounts malformed."
+            .expectedErrorMessage = "accounts malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "AccountsProposedNotArray",
             .testJson = R"JSON({"accounts_proposed": "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn"})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "accounts_proposedNotArray"
+            .expectedErrorMessage = "accounts_proposedNotArray",
         },
         SubscribeParamTestCaseBundle{
             .testName = "AccountsProposedItemNotString",
             .testJson = R"JSON({"accounts_proposed": [123]})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "accounts_proposed'sItemNotString"
+            .expectedErrorMessage = "accounts_proposed'sItemNotString",
         },
         SubscribeParamTestCaseBundle{
             .testName = "AccountsProposedItemInvalidString",
             .testJson = R"JSON({"accounts_proposed": ["123"]})JSON",
             .expectedError = "actMalformed",
-            .expectedErrorMessage = "accounts_proposed'sItemMalformed"
+            .expectedErrorMessage = "accounts_proposed'sItemMalformed",
         },
         SubscribeParamTestCaseBundle{
             .testName = "AccountsProposedEmptyArray",
             .testJson = R"JSON({"accounts_proposed": []})JSON",
             .expectedError = "actMalformed",
-            .expectedErrorMessage = "accounts_proposed malformed."
+            .expectedErrorMessage = "accounts_proposed malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "StreamsNotArray",
             .testJson = R"JSON({"streams": 1})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "streamsNotArray"
+            .expectedErrorMessage = "streamsNotArray",
         },
         SubscribeParamTestCaseBundle{
             .testName = "StreamNotString",
             .testJson = R"JSON({"streams": [1]})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "streamNotString"
+            .expectedErrorMessage = "streamNotString",
         },
         SubscribeParamTestCaseBundle{
             .testName = "StreamNotValid",
             .testJson = R"JSON({"streams": ["1"]})JSON",
             .expectedError = "malformedStream",
-            .expectedErrorMessage = "Stream malformed."
+            .expectedErrorMessage = "Stream malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "StreamPeerStatusNotSupport",
             .testJson = R"JSON({"streams": ["peer_status"]})JSON",
             .expectedError = "notSupported",
-            .expectedErrorMessage = "Operation not supported."
+            .expectedErrorMessage = "Operation not supported.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "StreamConsensusNotSupport",
             .testJson = R"JSON({"streams": ["consensus"]})JSON",
             .expectedError = "notSupported",
-            .expectedErrorMessage = "Operation not supported."
+            .expectedErrorMessage = "Operation not supported.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "StreamServerNotSupport",
             .testJson = R"JSON({"streams": ["server"]})JSON",
             .expectedError = "notSupported",
-            .expectedErrorMessage = "Operation not supported."
+            .expectedErrorMessage = "Operation not supported.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksNotArray",
             .testJson = R"JSON({"books": "1"})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "booksNotArray"
+            .expectedErrorMessage = "booksNotArray",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemNotObject",
             .testJson = R"JSON({"books": ["1"]})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "booksItemNotObject"
+            .expectedErrorMessage = "booksItemNotObject",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemMissingTakerPays",
             .testJson = R"JSON({"books": [{"taker_gets": {"currency": "XRP"}}]})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "Missing field 'taker_pays'"
+            .expectedErrorMessage = "Missing field 'taker_pays'",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemMissingTakerGets",
             .testJson = R"JSON({"books": [{"taker_pays": {"currency": "XRP"}}]})JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "Missing field 'taker_gets'"
+            .expectedErrorMessage = "Missing field 'taker_gets'",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerGetsNotObject",
@@ -196,7 +198,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "Field 'taker_gets' is not an object"
+            .expectedErrorMessage = "Field 'taker_gets' is not an object",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerPaysNotObject",
@@ -211,7 +213,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "Field 'taker_pays' is not an object"
+            .expectedErrorMessage = "Field 'taker_pays' is not an object",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerPaysMissingCurrency",
@@ -226,7 +228,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "srcCurMalformed",
-            .expectedErrorMessage = "Source currency is malformed."
+            .expectedErrorMessage = "Source currency is malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerGetsMissingCurrency",
@@ -241,7 +243,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "dstAmtMalformed",
-            .expectedErrorMessage = "Destination amount/currency/issuer is malformed."
+            .expectedErrorMessage = "Destination amount/currency/issuer is malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerPaysCurrencyNotString",
@@ -259,7 +261,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "srcCurMalformed",
-            .expectedErrorMessage = "Source currency is malformed."
+            .expectedErrorMessage = "Source currency is malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerGetsCurrencyNotString",
@@ -277,7 +279,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "dstAmtMalformed",
-            .expectedErrorMessage = "Destination amount/currency/issuer is malformed."
+            .expectedErrorMessage = "Destination amount/currency/issuer is malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerPaysInvalidCurrency",
@@ -295,7 +297,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "srcCurMalformed",
-            .expectedErrorMessage = "Source currency is malformed."
+            .expectedErrorMessage = "Source currency is malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerGetsInvalidCurrency",
@@ -313,7 +315,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "dstAmtMalformed",
-            .expectedErrorMessage = "Destination amount/currency/issuer is malformed."
+            .expectedErrorMessage = "Destination amount/currency/issuer is malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerPaysMissingIssuer",
@@ -330,7 +332,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "srcIsrMalformed",
-            .expectedErrorMessage = "Invalid field 'taker_pays.issuer', expected non-XRP issuer."
+            .expectedErrorMessage = "Invalid field 'taker_pays.issuer', expected non-XRP issuer.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerGetsMissingIssuer",
@@ -347,7 +349,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "dstIsrMalformed",
-            .expectedErrorMessage = "Invalid field 'taker_gets.issuer', expected non-XRP issuer."
+            .expectedErrorMessage = "Invalid field 'taker_gets.issuer', expected non-XRP issuer.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerPaysIssuerNotString",
@@ -365,7 +367,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "takerPaysIssuerNotString"
+            .expectedErrorMessage = "takerPaysIssuerNotString",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerGetsIssuerNotString",
@@ -383,7 +385,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "taker_gets.issuer should be string"
+            .expectedErrorMessage = "taker_gets.issuer should be string",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerPaysInvalidIssuer",
@@ -401,7 +403,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "srcIsrMalformed",
-            .expectedErrorMessage = "Source issuer is malformed."
+            .expectedErrorMessage = "Source issuer is malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerGetsInvalidIssuer",
@@ -419,7 +421,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "dstIsrMalformed",
-            .expectedErrorMessage = "Invalid field 'taker_gets.issuer', bad issuer."
+            .expectedErrorMessage = "Invalid field 'taker_gets.issuer', bad issuer.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerGetsXRPHasIssuer",
@@ -439,7 +441,7 @@ generateTestValuesForParametersTest()
             })JSON",
             .expectedError = "dstIsrMalformed",
             .expectedErrorMessage =
-                "Unneeded field 'taker_gets.issuer' for XRP currency specification."
+                "Unneeded field 'taker_gets.issuer' for XRP currency specification.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemTakerPaysXRPHasIssuer",
@@ -459,7 +461,7 @@ generateTestValuesForParametersTest()
             })JSON",
             .expectedError = "srcIsrMalformed",
             .expectedErrorMessage =
-                "Unneeded field 'taker_pays.issuer' for XRP currency specification."
+                "Unneeded field 'taker_pays.issuer' for XRP currency specification.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemBadMartket",
@@ -476,7 +478,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "badMarket",
-            .expectedErrorMessage = "No such market."
+            .expectedErrorMessage = "No such market.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemInvalidSnapshot",
@@ -495,7 +497,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "snapshotNotBool"
+            .expectedErrorMessage = "snapshotNotBool",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemInvalidBoth",
@@ -514,7 +516,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "invalidParams",
-            .expectedErrorMessage = "bothNotBool"
+            .expectedErrorMessage = "bothNotBool",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemInvalidTakerNotString",
@@ -533,7 +535,7 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "badIssuer",
-            .expectedErrorMessage = "Issuer account malformed."
+            .expectedErrorMessage = "Issuer account malformed.",
         },
         SubscribeParamTestCaseBundle{
             .testName = "BooksItemInvalidTaker",
@@ -552,7 +554,32 @@ generateTestValuesForParametersTest()
                 ]
             })JSON",
             .expectedError = "badIssuer",
-            .expectedErrorMessage = "Issuer account malformed."
+            .expectedErrorMessage = "Issuer account malformed.",
+        },
+        SubscribeParamTestCaseBundle{
+            .testName = "MPTIssuancesNotArray",
+            .testJson =
+                R"JSON({"mpt_issuances": "00000001A407AF5856CCF3C42619DAA925813FC955C72983"})JSON",
+            .expectedError = "invalidParams",
+            .expectedErrorMessage = "Invalid parameters.",
+        },
+        SubscribeParamTestCaseBundle{
+            .testName = "MPTIssuancesEmptyArray",
+            .testJson = R"JSON({"mpt_issuances": []})JSON",
+            .expectedError = "invalidParams",
+            .expectedErrorMessage = "Invalid parameters.",
+        },
+        SubscribeParamTestCaseBundle{
+            .testName = "MPTIssuancesItemNotString",
+            .testJson = R"JSON({"mpt_issuances": [123]})JSON",
+            .expectedError = "invalidParams",
+            .expectedErrorMessage = "Invalid parameters.",
+        },
+        SubscribeParamTestCaseBundle{
+            .testName = "MPTIssuancesItemInvalidString",
+            .testJson = R"JSON({"mpt_issuances": ["123"]})JSON",
+            .expectedError = "invalidParams",
+            .expectedErrorMessage = "Invalid parameters.",
         },
     };
 }
@@ -716,6 +743,35 @@ TEST_F(RPCSubscribeHandlerTest, AccountsProposed)
     });
 }
 
+TEST_F(RPCSubscribeHandlerTest, MPTIssuances)
+{
+    auto const input = boost::json::parse(
+        fmt::format(
+            R"JSON({{
+                "mpt_issuances": ["{}", "{}"]
+            }})JSON",
+            kMptIssuanceId1,
+            kMptIssuanceId2
+        )
+    );
+    runSpawn([&, this](auto yield) {
+        auto const handler = AnyHandler{
+            SubscribeHandler{backend_, mockAmendmentCenterPtr_, mockSubscriptionManagerPtr_}
+        };
+
+        EXPECT_CALL(
+            *mockSubscriptionManagerPtr_, subMPTIssuance(xrpl::uint192{kMptIssuanceId1}, session_)
+        );
+        EXPECT_CALL(
+            *mockSubscriptionManagerPtr_, subMPTIssuance(xrpl::uint192{kMptIssuanceId2}, session_)
+        );
+        EXPECT_CALL(*mockSession_, setApiSubversion(0));
+        auto const output = handler.process(input, Context{yield, session_});
+        ASSERT_TRUE(output);
+        EXPECT_TRUE(output.result->as_object().empty());
+    });
+}
+
 TEST_F(RPCSubscribeHandlerTest, JustBooks)
 {
     auto const input = boost::json::parse(
@@ -869,7 +925,7 @@ TEST_F(RPCSubscribeHandlerTest, BooksBothSnapshotSet)
         ));
 
     // fee
-    auto feeBlob = createLegacyFeeSettingBlob(1, 2, 3, 4, 0);
+    auto const feeBlob = createLegacyFeeSettingBlob(1, 2, 3, 4, 0);
     ON_CALL(*backend_, doFetchLedgerObject(xrpl::keylet::feeSettings().key, kMaxSeq, _))
         .WillByDefault(Return(feeBlob));
 
@@ -1063,7 +1119,7 @@ TEST_F(RPCSubscribeHandlerTest, BooksBothUnsetSnapshotSet)
         ));
 
     // fee
-    auto feeBlob = createLegacyFeeSettingBlob(1, 2, 3, 4, 0);
+    auto const feeBlob = createLegacyFeeSettingBlob(1, 2, 3, 4, 0);
     ON_CALL(*backend_, doFetchLedgerObject(xrpl::keylet::feeSettings().key, kMaxSeq, _))
         .WillByDefault(Return(feeBlob));
 
@@ -1173,7 +1229,7 @@ TEST(RPCSubscribeHandlerSpecTest, DeprecatedFields)
         {"books", "1"},
         {"user", "some"},
         {"password", "secret"},
-        {"rt_accounts", true}
+        {"rt_accounts", true},
     };
     auto const spec = SubscribeHandler::spec(2);
     auto const warnings = rpc::spec::toJsonArray(spec.check(json));

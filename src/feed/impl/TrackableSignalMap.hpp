@@ -21,10 +21,10 @@ concept Hashable = requires(T a) {
 
 /**
  * @brief Class to manage a map of key and its associative signal.
- * @param Key The type of the key.
- * @param Session The type of the object that will be tracked, when the object is destroyed, the
+ * @tparam Key The type of the key.
+ * @tparam Session The type of the object that will be tracked, when the object is destroyed, the
  * connection will be removed lazily.
- * @param Args The types of the arguments that will be passed to the slot
+ * @tparam Args The types of the arguments that will be passed to the slot
  */
 template <Hashable Key, typename Session, typename... Args>
 class TrackableSignalMap {
@@ -99,7 +99,7 @@ public:
     void
     emit(Key const& key, Args const&... args)
     {
-        auto const signal = [this, &key]() -> SignalPtr {
+        auto const signal = [this, &key] -> SignalPtr {
             auto map = signalsMap_.template lock<std::scoped_lock>();
             auto const it = map->find(key);
             return it == map->end() ? nullptr : it->second;

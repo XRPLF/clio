@@ -7,6 +7,7 @@
 
 #include <rpcspec/handlers/unsubscribe/Types.hpp>
 #include <xrpl/protocol/AccountID.h>
+#include <xrpl/protocol/UintTypes.h>
 
 #include <expected>
 #include <memory>
@@ -36,7 +37,13 @@ public:
      */
     using StreamType = rpc::spec::handlers::unsubscribe::StreamType;
 
+    /**
+     * @brief The command has no output data
+     */
     using Output = VoidOutput;
+    /**
+     * @brief The result type of the command: either the Output or an error status
+     */
     using Result = HandlerReturnType<Output>;
 
     /**
@@ -78,6 +85,12 @@ private:
     void
     unsubscribeFromBooks(
         std::vector<OrderBook> const& books,
+        feed::SubscriberSharedPtr const& session
+    ) const;
+
+    void
+    unsubscribeFromMPTIssuances(
+        std::vector<xrpl::MPTID> const& mptIssuanceIDs,
         feed::SubscriberSharedPtr const& session
     ) const;
 };

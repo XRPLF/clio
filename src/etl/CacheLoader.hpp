@@ -29,8 +29,6 @@ namespace etl {
  *
  * This class is responsible for loading the cache for a given sequence number.
  *
- * @tparam CacheType The type of the cache to load
- * @tparam CursorProviderType The type of the cursor provider to use
  * @tparam ExecutionContextType The type of the execution context to use
  */
 template <typename ExecutionContextType = util::async::CoroExecutionContext>
@@ -174,7 +172,7 @@ private:
                 })
                 .value_or(0);
 
-        auto const [success, durationMs] = util::timed([&]() {
+        auto const [success, durationMs] = util::timed([&] {
             return cache_.get().loadFromFile(settings_.cacheFileSettings->path, minLatestSequence);
         });
 

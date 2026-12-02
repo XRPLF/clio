@@ -17,6 +17,8 @@ namespace data::cassandra {
 
 /**
  * @brief Manages the DB schema and provides access to prepared statements.
+ *
+ * @tparam SettingsProviderType Unused; the base Schema always uses SettingsProvider
  */
 template <SomeSettingsProvider SettingsProviderType>
 class CassandraSchema : public Schema<SettingsProvider> {
@@ -25,8 +27,6 @@ class CassandraSchema : public Schema<SettingsProvider> {
 public:
     /**
      * @brief Construct a new Cassandra Schema object
-     *
-     * @param settingsProvider The settings provider
      */
     struct CassandraStatements : public Schema<SettingsProvider>::Statements {
         using Schema<SettingsProvider>::Statements::Statements;
@@ -34,7 +34,10 @@ public:
         //
         // Update (and "delete") queries
         //
-        PreparedStatement updateLedgerRange = [this]() {
+        /**
+         * @brief Conditionally update a `ledger_range` sequence (LWT on previous value or null)
+         */
+        PreparedStatement updateLedgerRange = [this] {
             return handle_.get().prepare(
                 fmt::format(
                     R"(
@@ -52,7 +55,10 @@ public:
         // Select queries
         //
 
-        PreparedStatement selectNFTIDsByIssuer = [this]() {
+        /**
+         * @brief Select a page of NFT IDs for an issuer after a (taxon, token ID) cursor
+         */
+        PreparedStatement selectNFTIDsByIssuer = [this] {
             return handle_.get().prepare(
                 fmt::format(
                     R"(
@@ -68,7 +74,10 @@ public:
             );
         }();
 
-        PreparedStatement selectAccountFromBeginning = [this]() {
+        /**
+         * @brief Select a page of distinct accounts from the start of `account_tx`
+         */
+        PreparedStatement selectAccountFromBeginning = [this] {
             return handle_.get().prepare(
                 fmt::format(
                     R"(
@@ -83,7 +92,10 @@ public:
             );
         }();
 
-        PreparedStatement selectAccountFromToken = [this]() {
+        /**
+         * @brief Select a page of distinct accounts in `account_tx` after a given account
+         */
+        PreparedStatement selectAccountFromToken = [this] {
             return handle_.get().prepare(
                 fmt::format(
                     R"(
@@ -98,7 +110,10 @@ public:
             );
         }();
 
-        PreparedStatement selectLedgerPageKeys = [this]() {
+        /**
+         * @brief Select a page of object keys from a token as of a ledger sequence
+         */
+        PreparedStatement selectLedgerPageKeys = [this] {
             return handle_.get().prepare(
                 fmt::format(
                     R"(
@@ -115,7 +130,10 @@ public:
             );
         }();
 
-        PreparedStatement selectLedgerPage = [this]() {
+        /**
+         * @brief Select a page of objects and keys from a token as of a ledger sequence
+         */
+        PreparedStatement selectLedgerPage = [this] {
             return handle_.get().prepare(
                 fmt::format(
                     R"(
@@ -133,6 +151,11 @@ public:
         }();
     };
 
+    /**
+     * @brief Recreates the prepared statements, including the Cassandra-specific ones.
+     *
+     * @param handle The handle to the DB
+     */
     void
     prepareStatements(Handle const& handle) override
     {

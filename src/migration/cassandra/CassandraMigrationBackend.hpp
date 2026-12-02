@@ -19,6 +19,9 @@
 #include <unordered_map>
 #include <utility>
 
+/**
+ * @brief This namespace implements the migration framework for the Cassandra backend.
+ */
 namespace migration::cassandra {
 
 /**

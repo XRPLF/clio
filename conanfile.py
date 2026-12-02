@@ -20,8 +20,7 @@ class ClioConan(ConanFile):
         "fmt/12.1.0",
         "libbacktrace/cci.20210118",
         "spdlog/1.17.0",
-        "xrpl-rpc-spec/0.1.23",
-        "xrpl/3.4.0",
+        "xrpl/3.5.0-rc1",
     ]
 
     default_options = {
@@ -42,9 +41,15 @@ class ClioConan(ConanFile):
         "xrpl/*:tests": False,
     }
 
-    exports_sources = ("CMakeLists.txt", "cmake/*", "src/*")
+    exports_sources = (
+        "bin/nix/default-loader-path.sh",
+        "CMakeLists.txt",
+        "cmake/*",
+        "src/*",
+    )
 
     def requirements(self):
+        self.requires("xrpl-rpc-spec/0.1.29", force=True)
         self.requires("gtest/1.17.0")
         self.requires("benchmark/1.9.5")
         # Clio's own code includes grpc (<grpcpp/...>) and openssl (via

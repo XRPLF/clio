@@ -25,7 +25,7 @@ on:
 
       - conanfile.py
       - conan.lock
-      - conan/profiles/**
+      - "conan/**"
   push:
     branches: [develop]
     paths:
@@ -36,7 +36,7 @@ on:
 
       - conanfile.py
       - conan.lock
-      - conan/profiles/**
+      - "conan/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare runner
-        uses: XRPLF/actions/prepare-runner@b3e255d74d785d053e4903da8ac90983cd7d9e82
+        uses: XRPLF/actions/prepare-runner@ba4475f58ef1ee5432a99db6f1d79911bf32e703
         with:
           enable_ccache: false
 

@@ -21,6 +21,8 @@ namespace etl {
  *
  * @note (original note) We can't use a lockfree queue here, since we need the ability to wait for
  * an element to be added or removed from the queue. These waits are blocking calls.
+ *
+ * @tparam T The type of the elements stored in the queue
  */
 template <typename T>
 class ThreadSafeQueue {
@@ -52,7 +54,7 @@ public:
     push(T const& elt)
     {
         std::unique_lock lck(m_);
-        cv_.wait(lck, [this]() { return queue_.size() <= maxSize_; });
+        cv_.wait(lck, [this] { return queue_.size() <= maxSize_; });
         queue_.push(elt);
         cv_.notify_all();
     }
@@ -68,7 +70,7 @@ public:
     push(T&& elt)
     {
         std::unique_lock lck(m_);
-        cv_.wait(lck, [this]() { return queue_.size() <= maxSize_; });
+        cv_.wait(lck, [this] { return queue_.size() <= maxSize_; });
         queue_.push(std::move(elt));
         cv_.notify_all();
     }
@@ -84,7 +86,7 @@ public:
     pop()
     {
         std::unique_lock lck(m_);
-        cv_.wait(lck, [this]() { return !queue_.empty(); });
+        cv_.wait(lck, [this] { return !queue_.empty(); });
 
         T ret = std::move(queue_.front());
         queue_.pop();

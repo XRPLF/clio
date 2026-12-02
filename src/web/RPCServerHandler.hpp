@@ -41,6 +41,8 @@ namespace web {
  * @brief The server handler for RPC requests called by web server.
  *
  * Note: see @ref web::SomeServerHandler concept
+ *
+ * @tparam RPCEngineType The RPC engine type used to build and execute requests
  */
 template <typename RPCEngineType>
 class RPCServerHandler {
@@ -195,7 +197,7 @@ private:
             }
 
             auto [result, timeDiff] =
-                util::timed([&]() { return rpcEngine_->buildResponse(*context); });
+                util::timed([&] { return rpcEngine_->buildResponse(*context); });
 
             auto const us = std::chrono::duration<int, std::milli>(timeDiff);
             rpc::logDuration(request, context->tag(), us);

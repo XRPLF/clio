@@ -84,6 +84,7 @@ public:
     /**
      * @brief Creates a WhitelistHandler by loading all whitelisted IPs and masks from config.
      *
+     * @tparam HostnameResolverType The type of the resolver used to resolve hostnames to IPs
      * @param config The Clio config to use
      * @param resolver The resolver to use for hostname resolution
      * @return The WhitelistHandler on success, or an error string if any whitelist entry is invalid
@@ -131,10 +132,8 @@ private:
         // resolve hostnames to ips
         std::unordered_set<std::string> ips;
 
-        for (auto it = whitelist.begin<util::config::ValueView>();
-             it != whitelist.end<util::config::ValueView>();
-             ++it)
-            hostnames.insert((*it).asString());
+        for (auto const& hostname : whitelist.values())
+            hostnames.insert(hostname.asString());
 
         for (auto const& hostname : hostnames) {
             auto resolvedIps = resolver.resolve(hostname);
