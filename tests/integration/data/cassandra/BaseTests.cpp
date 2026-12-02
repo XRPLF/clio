@@ -345,7 +345,7 @@ TEST_F(BackendCassandraBaseTest, BatchInsert)
 
 TEST_F(BackendCassandraBaseTest, StatementPagingStateReadsAllPages)
 {
-    auto handle = createHandle(TestGlobals::instance().backendHost, "test_paging_state");
+    auto const handle = createHandle(TestGlobals::instance().backendHost, "test_paging_state");
     auto const create = fmt::format(
         R"(
             CREATE TABLE IF NOT EXISTS strings (hash blob PRIMARY KEY, sequence bigint)
@@ -362,7 +362,7 @@ TEST_F(BackendCassandraBaseTest, StatementPagingStateReadsAllPages)
     statements.push_back(insert.bind(std::string{"third"}, 3));
     ASSERT_TRUE(handle.execute(statements));
 
-    auto select = handle.prepare("SELECT hash, sequence FROM strings").bind();
+    auto const select = handle.prepare("SELECT hash, sequence FROM strings").bind();
     select.setPagingSize(1);
 
     std::vector<std::string> hashes;

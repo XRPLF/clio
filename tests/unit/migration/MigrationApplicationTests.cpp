@@ -45,7 +45,7 @@ TEST_F(MigrationApplicationTest, StatusListsAllMigrators)
     EXPECT_CALL(*manager, allMigratorsStatusPairs())
         .WillOnce(Return(
             std::vector<std::tuple<std::string, migration::MigratorStatus>>{
-                {kMigratorName, migration::MigratorStatus::Status::Migrated}
+                {kMigratorName, migration::MigratorStatus::Status::Migrated},
             }
         ));
     EXPECT_CALL(*manager, getMigratorDescriptionByName(kMigratorName))

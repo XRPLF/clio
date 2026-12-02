@@ -226,46 +226,74 @@ public:
 protected:
     static constexpr auto kCassandra = "cassandra";
 
-    ClioConfigDefinition cfg_{
-        {{"database.type", ConfigValue{ConfigType::String}.defaultValue(kCassandra)},
-         {"database.cassandra.contact_points",
-          ConfigValue{ConfigType::String}.defaultValue(TestGlobals::instance().backendHost)},
-         {"database.cassandra.keyspace",
-          ConfigValue{ConfigType::String}.defaultValue(TestGlobals::instance().backendKeyspace)},
-         {"database.cassandra.provider", ConfigValue{ConfigType::String}.defaultValue(kCassandra)},
-         {"database.cassandra.replication_factor",
-          ConfigValue{ConfigType::Integer}.defaultValue(1)},
-         {"database.cassandra.connect_timeout", ConfigValue{ConfigType::Integer}.defaultValue(2)},
-         {"database.cassandra.secure_connect_bundle", ConfigValue{ConfigType::String}.optional()},
-         {"database.cassandra.port",
-          ConfigValue{ConfigType::Integer}.withConstraint(gValidatePort).optional()},
-         {"database.cassandra.table_prefix", ConfigValue{ConfigType::String}.optional()},
-         {"database.cassandra.max_write_requests_outstanding",
-          ConfigValue{ConfigType::Integer}.defaultValue(10'000).withConstraint(gValidateUint32)},
-         {"database.cassandra.max_read_requests_outstanding",
-          ConfigValue{ConfigType::Integer}.defaultValue(100'000).withConstraint(gValidateUint32)},
-         {"database.cassandra.threads",
-          ConfigValue{ConfigType::Integer}
-              .defaultValue(static_cast<uint32_t>(std::thread::hardware_concurrency()))
-              .withConstraint(gValidateUint32)},
-         {"database.cassandra.core_connections_per_host",
-          ConfigValue{ConfigType::Integer}.defaultValue(1).withConstraint(gValidateUint16)},
-         {"database.cassandra.queue_size_io",
-          ConfigValue{ConfigType::Integer}.optional().withConstraint(gValidateUint16)},
-         {"database.cassandra.write_batch_size",
-          ConfigValue{ConfigType::Integer}.defaultValue(20).withConstraint(gValidateUint16)},
-         {"database.cassandra.request_timeout",
-          ConfigValue{ConfigType::Integer}.optional().withConstraint(gValidateUint32)},
-         {"database.cassandra.username", ConfigValue{ConfigType::String}.optional()},
-         {"database.cassandra.password", ConfigValue{ConfigType::String}.optional()},
-         {"database.cassandra.certfile", ConfigValue{ConfigType::String}.optional()},
-         {"migration.full_scan_threads",
-          ConfigValue{ConfigType::Integer}.defaultValue(2).withConstraint(gValidateUint32)},
-         {"migration.full_scan_jobs",
-          ConfigValue{ConfigType::Integer}.defaultValue(4).withConstraint(gValidateUint32)},
-         {"migration.cursors_per_job",
-          ConfigValue{ConfigType::Integer}.defaultValue(100).withConstraint(gValidateUint32)}}
-    };
+    ClioConfigDefinition cfg_{{
+        {"database.type", ConfigValue{ConfigType::String}.defaultValue(kCassandra)},
+        {
+            "database.cassandra.contact_points",
+            ConfigValue{ConfigType::String}.defaultValue(TestGlobals::instance().backendHost),
+        },
+        {
+            "database.cassandra.keyspace",
+            ConfigValue{ConfigType::String}.defaultValue(TestGlobals::instance().backendKeyspace),
+        },
+        {"database.cassandra.provider", ConfigValue{ConfigType::String}.defaultValue(kCassandra)},
+        {
+            "database.cassandra.replication_factor",
+            ConfigValue{ConfigType::Integer}.defaultValue(1),
+        },
+        {"database.cassandra.connect_timeout", ConfigValue{ConfigType::Integer}.defaultValue(2)},
+        {"database.cassandra.secure_connect_bundle", ConfigValue{ConfigType::String}.optional()},
+        {
+            "database.cassandra.port",
+            ConfigValue{ConfigType::Integer}.withConstraint(gValidatePort).optional(),
+        },
+        {"database.cassandra.table_prefix", ConfigValue{ConfigType::String}.optional()},
+        {
+            "database.cassandra.max_write_requests_outstanding",
+            ConfigValue{ConfigType::Integer}.defaultValue(10'000).withConstraint(gValidateUint32),
+        },
+        {
+            "database.cassandra.max_read_requests_outstanding",
+            ConfigValue{ConfigType::Integer}.defaultValue(100'000).withConstraint(gValidateUint32),
+        },
+        {
+            "database.cassandra.threads",
+            ConfigValue{ConfigType::Integer}
+                .defaultValue(static_cast<uint32_t>(std::thread::hardware_concurrency()))
+                .withConstraint(gValidateUint32),
+        },
+        {
+            "database.cassandra.core_connections_per_host",
+            ConfigValue{ConfigType::Integer}.defaultValue(1).withConstraint(gValidateUint16),
+        },
+        {
+            "database.cassandra.queue_size_io",
+            ConfigValue{ConfigType::Integer}.optional().withConstraint(gValidateUint16),
+        },
+        {
+            "database.cassandra.write_batch_size",
+            ConfigValue{ConfigType::Integer}.defaultValue(20).withConstraint(gValidateUint16),
+        },
+        {
+            "database.cassandra.request_timeout",
+            ConfigValue{ConfigType::Integer}.optional().withConstraint(gValidateUint32),
+        },
+        {"database.cassandra.username", ConfigValue{ConfigType::String}.optional()},
+        {"database.cassandra.password", ConfigValue{ConfigType::String}.optional()},
+        {"database.cassandra.certfile", ConfigValue{ConfigType::String}.optional()},
+        {
+            "migration.full_scan_threads",
+            ConfigValue{ConfigType::Integer}.defaultValue(2).withConstraint(gValidateUint32),
+        },
+        {
+            "migration.full_scan_jobs",
+            ConfigValue{ConfigType::Integer}.defaultValue(4).withConstraint(gValidateUint32),
+        },
+        {
+            "migration.cursors_per_job",
+            ConfigValue{ConfigType::Integer}.defaultValue(100).withConstraint(gValidateUint32),
+        },
+    }};
 
     data::LedgerCache cache_;
     std::shared_ptr<migration::cassandra::CassandraMigrationBackend> backend_;
@@ -324,7 +352,7 @@ protected:
             .meta = txMeta,
             .id = txID,
             .key = uintToString(txID),
-            .type = sttx.getTxnType()
+            .type = sttx.getTxnType(),
         };
     }
 
@@ -348,7 +376,7 @@ protected:
     static void
     appendExpected(RawIndexRows& target, std::vector<MPTokenIssuanceTransactionsData> const& data)
     {
-        auto rows = expectedRowsFrom(data);
+        auto const rows = expectedRowsFrom(data);
         target.issuance.insert(rows.issuance.begin(), rows.issuance.end());
         target.account.insert(rows.account.begin(), rows.account.end());
     }
@@ -470,7 +498,7 @@ TEST_F(MPTTransactionHistoryMigratorTest, BackfillIndexesAllShapes)
     expectRawRowsEqual(expected);
 
     // An account that never appears in any metadata has no rows.
-    auto actual = readRawIndexRows();
+    auto const actual = readRawIndexRows();
     for (auto const& row : actual.account)
         EXPECT_NE(std::get<1>(row), uintToString(getAccountIdWithString(kUnknownAccount)));
 }
@@ -532,7 +560,7 @@ TEST_F(MPTTransactionHistoryMigratorTest, BackfillMatchesLiveETLRows)
             .edgeKeys = {},
             .header = xrpl::LedgerHeader{},
             .rawHeader = {},
-            .seq = kLedgerSeq
+            .seq = kLedgerSeq,
         }
     );
     backend_->waitForWritesToFinish();
@@ -566,14 +594,20 @@ TEST_F(MPTTransactionHistoryMigratorTest, BackfillReadsAllTransactionDriverPages
     EXPECT_EQ(expected.issuance.size(), kRowsBeyondFullScanPage * 2u);
     EXPECT_EQ(expected.account.size(), kRowsBeyondFullScanPage * 6u);
 
-    ClioConfigDefinition const singleRangeCfg{
-        {{"migration.full_scan_threads",
-          ConfigValue{ConfigType::Integer}.defaultValue(1).withConstraint(gValidateUint32)},
-         {"migration.full_scan_jobs",
-          ConfigValue{ConfigType::Integer}.defaultValue(1).withConstraint(gValidateUint32)},
-         {"migration.cursors_per_job",
-          ConfigValue{ConfigType::Integer}.defaultValue(1).withConstraint(gValidateUint32)}}
-    };
+    ClioConfigDefinition const singleRangeCfg{{
+        {
+            "migration.full_scan_threads",
+            ConfigValue{ConfigType::Integer}.defaultValue(1).withConstraint(gValidateUint32),
+        },
+        {
+            "migration.full_scan_jobs",
+            ConfigValue{ConfigType::Integer}.defaultValue(1).withConstraint(gValidateUint32),
+        },
+        {
+            "migration.cursors_per_job",
+            ConfigValue{ConfigType::Integer}.defaultValue(1).withConstraint(gValidateUint32),
+        },
+    }};
 
     migration::cassandra::MPTTransactionHistoryMigrator::runMigration(
         backend_, singleRangeCfg.getObject("migration")

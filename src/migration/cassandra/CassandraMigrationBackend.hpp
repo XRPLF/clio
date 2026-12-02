@@ -102,7 +102,7 @@ public:
                           << " ; table: " << TableDesc::kTableName;
 
         auto const statementPrepared = getPreparedFullScanStatement<TableDesc>();
-        auto statement = statementPrepared->bind(start, end);
+        auto const statement = statementPrepared->bind(start, end);
         statement.setPagingSize(kFullScanPageSize);
 
         bool sawRows = false;
