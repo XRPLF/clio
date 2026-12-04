@@ -7,7 +7,7 @@
     # so the local shell matches CI.
     # Its nixpkgs is deliberately not overridden with `follows`:
     # that would change the toolchain and lose the match with CI.
-    xrpld.url = "github:XRPLF/rippled/11e9187acf7ddf93461e7f4c3f0f401fbaebb96a";
+    xrpld.url = "github:XRPLF/rippled/b099b259fb60f35fded12faee0538d343278bef3";
   };
 
   outputs =

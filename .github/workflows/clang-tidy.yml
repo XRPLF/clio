@@ -53,7 +53,7 @@ jobs:
     if: ${{ needs.determine-files.outputs.cpp_changed_files != '' || needs.determine-files.outputs.need_full_run == 'true' }}
     runs-on: heavy
     container:
-      image: ghcr.io/xrplf/xrpld/nix-ubuntu:sha-1f99916
+      image: ghcr.io/xrplf/xrpld/nix-ubuntu:sha-b099b25
 
     permissions:
       contents: write

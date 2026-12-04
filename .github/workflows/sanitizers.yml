@@ -43,7 +43,7 @@ jobs:
     uses: ./.github/workflows/reusable-build-test.yml
     with:
       runs_on: heavy
-      container: '{ "image": "ghcr.io/xrplf/xrpld/nix-ubuntu:sha-1f99916" }'
+      container: '{ "image": "ghcr.io/xrplf/xrpld/nix-ubuntu:sha-b099b25" }'
       download_ccache: false
       upload_ccache: false
       compiler: ${{ matrix.compiler }}

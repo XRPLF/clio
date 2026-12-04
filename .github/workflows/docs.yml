@@ -30,7 +30,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/xrplf/xrpld/nix-ubuntu:sha-1f99916
+      image: ghcr.io/xrplf/xrpld/nix-ubuntu:sha-b099b25
 
     steps:
       - name: Checkout
