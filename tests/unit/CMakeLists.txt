@@ -40,6 +40,7 @@ target_sources(
         etl/CursorFromDiffProviderTests.cpp
         etl/CursorFromFixDiffNumProviderTests.cpp
         etl/CorruptionDetectorTests.cpp
+        etl/DbStallDetectorTests.cpp
         etl/ETLStateTests.cpp
         etl/ETLServiceTests.cpp
         etl/ExtractionTests.cpp

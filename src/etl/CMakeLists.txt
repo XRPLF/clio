@@ -15,6 +15,7 @@ target_sources(
         WriterState.cpp
         impl/AmendmentBlockHandler.cpp
         impl/AsyncGrpcCall.cpp
+        impl/DbStallDetector.cpp
         impl/Extraction.cpp
         impl/ForwardingSource.cpp
         impl/GrpcSource.cpp
