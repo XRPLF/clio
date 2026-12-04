@@ -37,14 +37,19 @@ ExampleTransactionsMigrator::runMigration(
             .cursorsPerJob = cursorPerJobsFullScan,
         },
         migration::cassandra::impl::TransactionsAdapter(
-            backend, [&](xrpl::STTx const& tx, xrpl::TxMeta const&) {
+            backend,
+            [&](xrpl::STTx const& tx, xrpl::TxMeta const&) {
                 hashSet.lock()->insert(xrpl::to_string(tx.getTransactionID()));
                 auto const json = tx.getJson(xrpl::JsonOptions::Values::None);
                 auto const txType = json["TransactionType"].asString();
                 backend->writeTxIndexExample(uint256ToString(tx.getTransactionID()), txType);
-            }
+            },
+            // Example only: ignoring decode failures is unsafe for a real migrator, since it would
+            // be marked Migrated with gaps. Count failures and throw after the scan instead (see
+            // MPTTransactionHistoryMigrator).
+            [] {}
         )
     );
-    scanner.wait();
+    scanner.waitForAllAndThrowOnError();
     count = hashSet.lock()->size();
 }
