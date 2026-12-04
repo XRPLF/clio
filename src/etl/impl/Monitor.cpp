@@ -2,6 +2,7 @@
 
 #include "data/BackendInterface.hpp"
 #include "etl/NetworkValidatedLedgersInterface.hpp"
+#include "etl/impl/DbStallDetector.hpp"
 #include "util/Assert.hpp"
 #include "util/async/AnyExecutionContext.hpp"
 #include "util/log/Logger.hpp"
@@ -29,8 +30,7 @@ Monitor::Monitor(
     , validatedLedgers_(std::move(validatedLedgers))
     , nextSequence_(startSequence)
     , updateData_({
-          .dbStalledReportDelay = dbStalledReportDelay,
-          .lastDbCheckTime = std::chrono::steady_clock::now(),
+          .stallDetector = DbStallDetector{dbStalledReportDelay},
           .lastSeenMaxSeqInDb = startSequence > 0 ? startSequence - 1 : 0,
       })
 {
@@ -48,7 +48,6 @@ Monitor::notifySequenceLoaded(uint32_t seq)
     {
         auto lck = updateData_.lock();
         lck->lastSeenMaxSeqInDb = std::max(seq, lck->lastSeenMaxSeqInDb);
-        lck->lastDbCheckTime = std::chrono::steady_clock::now();
     }
 
     // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
@@ -75,7 +74,8 @@ Monitor::run(std::chrono::steady_clock::duration repeatInterval)
         ) << "Starting monitor with repeat interval: "
           << std::chrono::duration_cast<std::chrono::seconds>(repeatInterval).count()
           << "s and dbStalledReportDelay: "
-          << std::chrono::duration_cast<std::chrono::seconds>(lck->dbStalledReportDelay).count()
+          << std::chrono::duration_cast<std::chrono::seconds>(lck->stallDetector.reportDelay())
+                 .count()
           << "s";
     }
 
@@ -112,6 +112,12 @@ Monitor::onNextSequence(uint32_t seq)
     ASSERT(repeatedTask_.has_value(), "Ledger subscription without repeated task is a logic error");
     LOG(log_.debug()) << "Notified about new sequence on the network: " << seq;
 
+    // Sources also report duplicate and older sequences; only ever move forward.
+    // This runs while NetworkValidatedLedgers holds its mutex, so it must not take updateData_.
+    auto current = latestValidatedSeq_.load();
+    while (seq > current and not latestValidatedSeq_.compare_exchange_weak(current, seq)) {
+    }
+
     // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     repeatedTask_->invoke();  // force-invoke immediately
 }
@@ -120,7 +126,6 @@ void
 Monitor::doWork()
 {
     auto rng = backend_->hardFetchLedgerRangeNoThrow();
-    bool dbProgressedThisCycle = false;
     auto lck = updateData_.lock();
 
     if (rng.has_value()) {
@@ -128,7 +133,6 @@ Monitor::doWork()
             LOG(log_.trace()) << "DB progressed. Old max seq = " << lck->lastSeenMaxSeqInDb
                               << ", new max seq = " << rng->maxSequence;
             lck->lastSeenMaxSeqInDb = rng->maxSequence;
-            dbProgressedThisCycle = true;
         }
 
         while (lck->lastSeenMaxSeqInDb >= nextSequence_) {
@@ -136,26 +140,23 @@ Monitor::doWork()
                               << nextSequence_
                               << ", lastSeenMaxSeqInDb_ = " << lck->lastSeenMaxSeqInDb;
             notificationChannel_(nextSequence_++);
-            dbProgressedThisCycle = true;
         }
     } else {
         LOG(log_.trace()) << "DB range is not available or empty. lastSeenMaxSeqInDb_ = "
                           << lck->lastSeenMaxSeqInDb << ", nextSequence_ = " << nextSequence_;
     }
 
-    if (dbProgressedThisCycle) {
-        lck->lastDbCheckTime = std::chrono::steady_clock::now();
-    } else if (
-        std::chrono::steady_clock::now() - lck->lastDbCheckTime > lck->dbStalledReportDelay
-    ) {
+    auto const latestValidatedSeq = latestValidatedSeq_.load();
+    if (lck->stallDetector.update(lck->lastSeenMaxSeqInDb, latestValidatedSeq)) {
         LOG(
             log_.info()
-        ) << "No DB update detected for "
-          << std::chrono::duration_cast<std::chrono::seconds>(lck->dbStalledReportDelay).count()
-          << " seconds. Firing dbStalledChannel. Last seen max seq in DB: "
-          << lck->lastSeenMaxSeqInDb << ". Expecting next: " << nextSequence_;
+        ) << "Ledgers validated by the network did not reach the DB for more than "
+          << std::chrono::duration_cast<std::chrono::seconds>(lck->stallDetector.reportDelay())
+                 .count()
+          << " seconds. Firing dbStalledChannel. Latest validated seq: " << latestValidatedSeq
+          << ". Last seen max seq in DB: " << lck->lastSeenMaxSeqInDb
+          << ". Expecting next: " << nextSequence_;
         dbStalledChannel_();
-        lck->lastDbCheckTime = std::chrono::steady_clock::now();
     }
 }
 

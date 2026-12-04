@@ -25,7 +25,8 @@ public:
      */
     using NewSequenceSignalType = boost::signals2::signal<void(uint32_t)>;
     /**
-     * @brief Signal fired when no database update is detected for a configured period
+     * @brief Signal fired when a ledger validated by the network has not reached the database
+     * within a configured period
      */
     using DbStalledSignalType = boost::signals2::signal<void()>;
 
@@ -55,8 +56,12 @@ public:
     subscribeToNewSequence(NewSequenceSignalType::slot_type const& subscriber) = 0;
 
     /**
-     * @brief Allows clients to get notified when no database update is detected for a configured
-     * period.
+     * @brief Allows clients to get notified when a ledger validated by the network has not reached
+     * the database within a configured period.
+     *
+     * A slow network alone never triggers this: the period starts only once the network has
+     * validated a ledger the database does not have yet, and restarts whenever the database
+     * advances. The notification repeats every period while the condition persists.
      *
      * @param subscriber The slot to connect
      * @return A connection object that automatically disconnects the subscription once destroyed

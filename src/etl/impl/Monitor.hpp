@@ -3,6 +3,7 @@
 #include "data/BackendInterface.hpp"
 #include "etl/MonitorInterface.hpp"
 #include "etl/NetworkValidatedLedgersInterface.hpp"
+#include "etl/impl/DbStallDetector.hpp"
 #include "util/Mutex.hpp"
 #include "util/async/AnyExecutionContext.hpp"
 #include "util/async/AnyOperation.hpp"
@@ -27,6 +28,10 @@ class Monitor : public MonitorInterface {
     std::shared_ptr<NetworkValidatedLedgersInterface> validatedLedgers_;
 
     std::atomic_uint32_t nextSequence_;
+    // Highest sequence validated by the network as seen via the subscription; 0 if none seen yet.
+    // Atomic so the subscription callback, which runs while NetworkValidatedLedgers holds its own
+    // mutex, never has to take updateData_.
+    std::atomic_uint32_t latestValidatedSeq_{0u};
     std::optional<util::async::AnyOperation<void>> repeatedTask_;
     std::optional<boost::signals2::scoped_connection>
         subscription_;  // network validated ledgers subscription
@@ -35,8 +40,7 @@ class Monitor : public MonitorInterface {
     DbStalledSignalType dbStalledChannel_;
 
     struct UpdateData {
-        std::chrono::steady_clock::duration dbStalledReportDelay;
-        std::chrono::steady_clock::time_point lastDbCheckTime;
+        DbStallDetector stallDetector;
         uint32_t lastSeenMaxSeqInDb = 0u;
     };
 

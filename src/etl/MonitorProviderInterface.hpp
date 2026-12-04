@@ -16,7 +16,8 @@ namespace etl {
  */
 struct MonitorProviderInterface {
     /**
-     * @brief The time Monitor should wait before reporting absence of updates to the database
+     * @brief How long a ledger validated by the network may be missing from a database that is not
+     * advancing before Monitor reports the database as stalled
      */
     static constexpr auto kDefaultDbStalledReportDelay = std::chrono::seconds{10};
 
@@ -29,7 +30,8 @@ struct MonitorProviderInterface {
      * @param backend Interface to the backend database
      * @param validatedLedgers Interface for accessing network validated ledgers
      * @param startSequence The sequence number to start monitoring from
-     * @param dbStalledReportDelay The timeout duration after which to signal no database updates
+     * @param dbStalledReportDelay How long a ledger validated by the network may be missing from a
+     * database that is not advancing before the database is reported as stalled
      * @return A unique pointer to a Monitor implementation
      */
     [[nodiscard]] virtual std::unique_ptr<MonitorInterface>

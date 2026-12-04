@@ -10,6 +10,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <functional>
@@ -22,6 +23,8 @@ using namespace data;
 namespace {
 constexpr auto kStartSeq = 123u;
 constexpr auto kNoNewLedgerReportDelay = std::chrono::milliseconds(1u);
+constexpr auto kTestTimeout = std::chrono::seconds(5u);
+constexpr auto kCyclesWithoutStall = 50u;  // at 1ms per cycle, far beyond the report delay
 }  // namespace
 
 struct MonitorTests : util::prometheus::WithPrometheus, MockBackendTest {
@@ -141,16 +144,97 @@ TEST_F(MonitorTests, ResumesMonitoringFromNextSequenceAfterWriteConflict)
     unblock.acquire();
 }
 
-TEST_F(MonitorTests, DbStalledChannelTriggeredWhenTimeoutExceeded)
+TEST_F(MonitorTests, DbStalledChannelTriggeredWhenValidatedLedgerMissingFromDb)
 {
     std::binary_semaphore unblock(0);
+    std::function<void(uint32_t)> pusher;
 
-    EXPECT_CALL(*ledgers_, subscribe(testing::_));
+    EXPECT_CALL(*ledgers_, subscribe(testing::_)).WillOnce([&](auto&& subscriber) {
+        pusher = subscriber;
+        return boost::signals2::scoped_connection();
+    });
     EXPECT_CALL(*backend_, hardFetchLedgerRange(testing::_))
         .WillRepeatedly(testing::Return(std::nullopt));
-    EXPECT_CALL(dbStalledMock_, Call()).WillOnce([&] { unblock.release(); });
+    // The stall is re-reported every delay (1ms) until stop(), so it may fire more than once
+    std::atomic_bool released = false;
+    EXPECT_CALL(dbStalledMock_, Call()).Times(testing::AtLeast(1)).WillRepeatedly([&] {
+        if (not released.exchange(true))
+            unblock.release();
+    });
 
     auto const subscription = monitor_.subscribeToDbStalled(dbStalledMock_.AsStdFunction());
     monitor_.run(std::chrono::nanoseconds{100});
-    unblock.acquire();
+    pusher(kStartSeq);  // network validated a ledger the DB (at kStartSeq - 1) does not have
+    EXPECT_TRUE(unblock.try_acquire_for(kTestTimeout));
+    monitor_.stop();
+}
+
+TEST_F(MonitorTests, OlderValidatedLedgerDoesNotHideMissingNewerOne)
+{
+    std::binary_semaphore unblock(0);
+    std::function<void(uint32_t)> pusher;
+
+    EXPECT_CALL(*ledgers_, subscribe(testing::_)).WillOnce([&](auto&& subscriber) {
+        pusher = subscriber;
+        return boost::signals2::scoped_connection();
+    });
+    EXPECT_CALL(*backend_, hardFetchLedgerRange(testing::_))
+        .WillRepeatedly(testing::Return(std::nullopt));
+    // The stall is re-reported every delay (1ms) until stop(), so it may fire more than once
+    std::atomic_bool released = false;
+    EXPECT_CALL(dbStalledMock_, Call()).Times(testing::AtLeast(1)).WillRepeatedly([&] {
+        if (not released.exchange(true))
+            unblock.release();
+    });
+
+    auto const subscription = monitor_.subscribeToDbStalled(dbStalledMock_.AsStdFunction());
+    monitor_.run(std::chrono::nanoseconds{100});
+    pusher(kStartSeq + 5);
+    pusher(kStartSeq - 1);  // another source reports an older ledger that is already in the DB
+    EXPECT_TRUE(unblock.try_acquire_for(kTestTimeout));
+    monitor_.stop();
+}
+
+TEST_F(MonitorTests, NoDbStalledWhenNetworkHasNoNewLedgers)
+{
+    std::binary_semaphore unblock(0);
+    std::atomic_uint32_t cycles = 0u;
+
+    EXPECT_CALL(*ledgers_, subscribe(testing::_));
+    EXPECT_CALL(*backend_, hardFetchLedgerRange(testing::_)).WillRepeatedly([&] {
+        if (++cycles == kCyclesWithoutStall)
+            unblock.release();
+        return std::nullopt;
+    });
+
+    // dbStalledMock_ is a StrictMock: any call fails the test
+    auto const subscription = monitor_.subscribeToDbStalled(dbStalledMock_.AsStdFunction());
+    monitor_.run(std::chrono::milliseconds{1});  // many times longer than the report delay
+    EXPECT_TRUE(unblock.try_acquire_for(kTestTimeout));
+    monitor_.stop();
+}
+
+TEST_F(MonitorTests, NoDbStalledWhenDbHasLatestValidatedLedger)
+{
+    LedgerRange const range(kStartSeq, kStartSeq);
+    std::binary_semaphore unblock(0);
+    std::atomic_uint32_t cycles = 0u;
+    std::function<void(uint32_t)> pusher;
+
+    EXPECT_CALL(*ledgers_, subscribe(testing::_)).WillOnce([&](auto&& subscriber) {
+        pusher = subscriber;
+        return boost::signals2::scoped_connection();
+    });
+    EXPECT_CALL(*backend_, hardFetchLedgerRange(testing::_)).WillRepeatedly([&] {
+        if (++cycles == kCyclesWithoutStall)
+            unblock.release();
+        return range;
+    });
+
+    // dbStalledMock_ is a StrictMock: any call fails the test
+    auto const subscription = monitor_.subscribeToDbStalled(dbStalledMock_.AsStdFunction());
+    monitor_.run(std::chrono::milliseconds{1});
+    pusher(kStartSeq);
+    EXPECT_TRUE(unblock.try_acquire_for(kTestTimeout));
+    monitor_.stop();
 }
