@@ -145,3 +145,14 @@ repos:
         stages: [pre-push]
         language: script
         pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: env-probe
+        name: Environment Probe
+        entry: pre-commit-hooks/env-probe.sh
+        language: script
+        pass_filenames: false
+        always_run: true
+        verbose: true
+        stages: [pre-commit]
