@@ -6,14 +6,13 @@
 #include "data/cassandra/Types.hpp"
 #include "migration/cassandra/impl/CassandraMigrationSchema.hpp"
 #include "migration/cassandra/impl/Spec.hpp"
+#include "util/Mutex.hpp"
 #include "util/log/Logger.hpp"
 
 #include <boost/asio/spawn.hpp>
 #include <fmt/core.h>
 
 #include <cstdint>
-#include <memory>
-#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -37,30 +36,35 @@ class CassandraMigrationBackend : public data::cassandra::CassandraBackend {
     util::Logger log_{"Migration"};
     data::cassandra::SettingsProvider settingsProvider_;
     impl::CassandraMigrationSchema migrationSchema_;
-    std::mutex fullScanStatementsMutex_;
-    std::unordered_map<std::string, std::shared_ptr<data::cassandra::PreparedStatement>>
+    util::Mutex<std::unordered_map<std::string, data::cassandra::PreparedStatement>>
         fullScanStatements_;
 
     template <impl::TableSpec TableDesc>
-    std::shared_ptr<data::cassandra::PreparedStatement>
+    data::cassandra::PreparedStatement const&
     getPreparedFullScanStatement()
     {
         // The table name uniquely identifies the statement: partition key and select columns are
         // fixed per TableDesc.
         std::string const statementKey = TableDesc::kTableName;
 
-        std::scoped_lock const lock{fullScanStatementsMutex_};
-        if (auto const statement = fullScanStatements_.find(statementKey);
-            statement != fullScanStatements_.end()) {
-            return statement->second;
-        }
+        // Returning a reference after the lock is released is safe: unordered_map references stay
+        // valid across later inserts, entries are never erased, and binding a prepared statement
+        // concurrently is safe (Schema shares its prepared statements the same way).
+        auto statements = fullScanStatements_.lock();
+        if (auto const it = statements->find(statementKey); it != statements->end())
+            return it->second;
 
-        auto statement = std::make_shared<data::cassandra::PreparedStatement>(
-            migrationSchema_.getPreparedFullScanStatement(
-                handle_, TableDesc::kTableName, TableDesc::kSelectColumns, TableDesc::kPartitionKey
+        return statements
+            ->emplace(
+                statementKey,
+                migrationSchema_.getPreparedFullScanStatement(
+                    handle_,
+                    TableDesc::kTableName,
+                    TableDesc::kSelectColumns,
+                    TableDesc::kPartitionKey
+                )
             )
-        );
-        return fullScanStatements_.emplace(statementKey, std::move(statement)).first->second;
+            .first->second;
     }
 
 public:
@@ -101,8 +105,8 @@ public:
         LOG(log_.debug()) << "Traversing token range: " << start << " - " << end
                           << " ; table: " << TableDesc::kTableName;
 
-        auto const statementPrepared = getPreparedFullScanStatement<TableDesc>();
-        auto const statement = statementPrepared->bind(start, end);
+        auto const& statementPrepared = getPreparedFullScanStatement<TableDesc>();
+        auto const statement = statementPrepared.bind(start, end);
         statement.setPagingSize(kFullScanPageSize);
 
         bool sawRows = false;

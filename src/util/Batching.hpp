@@ -1,11 +1,11 @@
 #pragma once
 
 #include "util/Assert.hpp"
+#include "util/Mutex.hpp"
 
 #include <cstddef>
 #include <functional>
 #include <iterator>
-#include <mutex>
 #include <ranges>
 #include <utility>
 #include <vector>
@@ -41,73 +41,83 @@ forEachBatch(std::ranges::forward_range auto&& container, std::size_t batchSize,
 }
 
 /**
- * @brief Accumulates a stream of records and flushes them to a sink in batches.
+ * @brief Collects records and passes them to a callback (the "sink") in groups called batches.
  *
- * Where @ref forEachBatch splits an already-complete container, this buffers records arriving over
- * many @ref add calls and invokes the sink once a full batch has accumulated, coalescing many small
- * inputs into fewer, larger writes. Any partial final batch is flushed by @ref flush. It is
- * thread-safe: @ref add may be called concurrently, and the sink is invoked outside the internal
- * lock so batch writes can proceed in parallel with further accumulation. A single @ref add may
- * push the buffer past the batch size, in which case the whole buffer is flushed as one batch.
+ * Use this when records arrive a few at a time (for example, from several threads) but should be
+ * written in bigger groups, so there are fewer, larger writes. If you already have all the records
+ * in one container and just want to split it into groups, use @ref forEachBatch instead.
  *
- * @tparam T The record type being batched.
+ * How it works:
+ * - @ref add puts records into an internal buffer.
+ * - Once the buffer holds at least `batchSize` records, all of them are passed to the sink in one
+ *   call and the buffer starts empty again. A batch can be bigger than `batchSize` if a single
+ *   @ref add brings in many records at once.
+ * - When no more records are coming, call @ref flush to pass any leftover records (fewer than
+ *   `batchSize`) to the sink. Records still in the buffer are never written unless you call it.
+ * - @ref add and @ref flush can be called from several threads at the same time.
+ * - The sink is called after the internal lock is released, so other threads can keep adding
+ *   records while a batch is being written.
+ *
+ * @tparam RecordType The type of record being collected.
  */
-template <typename T>
+template <typename RecordType>
 class BatchBuffer {
-    std::mutex mutex_;
-    std::vector<T> buffer_;
+    util::Mutex<std::vector<RecordType>> buffer_;
     std::size_t batchSize_;
-    std::function<void(std::vector<T> const&)> sink_;
+    std::function<void(std::vector<RecordType> const&)> sink_;
 
 public:
     /**
      * @brief Construct a batch buffer.
      *
-     * @param batchSize The buffered-record count that triggers a flush; must be greater than zero.
-     * @param sink The callback invoked with each full batch, and with the final partial batch on
-     * @ref flush.
+     * @param batchSize How many records to collect before passing them to the sink; must be greater
+     * than zero.
+     * @param sink The callback that receives each batch, including the leftover records passed on
+     * by @ref flush.
      */
-    BatchBuffer(std::size_t batchSize, std::function<void(std::vector<T> const&)> sink)
+    BatchBuffer(std::size_t batchSize, std::function<void(std::vector<RecordType> const&)> sink)
         : batchSize_{batchSize}, sink_{std::move(sink)}
     {
         ASSERT(batchSize_ > 0, "Batch size must be greater than 0");
     }
 
     /**
-     * @brief Append records, flushing a full batch to the sink once the threshold is reached.
+     * @brief Add records to the buffer, and pass the buffer to the sink once it holds at least
+     * `batchSize` records.
      *
-     * @param records The records to append; moved into the buffer.
+     * @param records The records to add; they are moved into the buffer.
      */
     void
-    add(std::vector<T> records)
+    add(std::vector<RecordType> records)
     {
-        std::vector<T> batch;
+        std::vector<RecordType> batch;
         {
-            std::scoped_lock const lock{mutex_};
-            buffer_.insert(
-                buffer_.end(),
+            auto buffer = buffer_.lock();
+            buffer->insert(
+                buffer->end(),
                 std::make_move_iterator(records.begin()),
                 std::make_move_iterator(records.end())
             );
-            if (buffer_.size() < batchSize_)
+            if (buffer->size() < batchSize_)
                 return;
-            batch = std::exchange(buffer_, {});
+            batch = std::exchange(*buffer, {});
         }
         sink_(batch);
     }
 
     /**
-     * @brief Flush any remaining buffered records to the sink.
+     * @brief Pass any leftover records in the buffer to the sink. Call this once no more records
+     * are coming.
      *
-     * Does not invoke the sink when the buffer is empty.
+     * Does not call the sink if the buffer is empty.
      */
     void
     flush()
     {
-        std::vector<T> batch;
+        std::vector<RecordType> batch;
         {
-            std::scoped_lock const lock{mutex_};
-            batch = std::exchange(buffer_, {});
+            auto buffer = buffer_.lock();
+            batch = std::exchange(*buffer, {});
         }
         if (not batch.empty())
             sink_(batch);
