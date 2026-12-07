@@ -18,7 +18,7 @@ struct MonitorProviderInterface {
     /**
      * @brief The time Monitor should wait before reporting absence of updates to the database
      */
-    static constexpr auto kDefaultDbStalledReportDelay = std::chrono::seconds{10};
+    static constexpr auto kDefaultDbStalledReportDelay = std::chrono::seconds{30};
 
     virtual ~MonitorProviderInterface() = default;
 
