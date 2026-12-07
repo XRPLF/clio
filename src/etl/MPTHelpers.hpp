@@ -41,8 +41,8 @@ getMPTHolderFromObj(std::string const& key, std::string const& blob);
  * and transaction fields for attached MPTokenIssuanceID/MPT issue references. It produces one
  * record per distinct issuance, each carrying the full set of affected accounts. Transaction fields
  * are scanned so failed transactions that carry an issuance reference are indexed even when
- * metadata has no affected MPT objects. Used by live ETL and reused by the historical backfill
- * migrator.
+ * metadata has no affected MPT objects. Combines util::getMPTokenIssuanceIDsFromTx and
+ * makeMPTokenIssuanceTransactionsData; the historical backfill migrator calls those two directly.
  *
  * @param txMeta Transaction metadata.
  * @param sttx The transaction.

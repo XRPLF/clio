@@ -49,40 +49,9 @@ getMPTHolderFromTx(xrpl::TxMeta const& txMeta, xrpl::STTx const&)
 std::vector<MPTokenIssuanceTransactionsData>
 getMPTokenIssuanceTxsFromTx(xrpl::TxMeta const& txMeta, xrpl::STTx const& sttx)
 {
-    // Collect each distinct issuance only once per transaction; the same set of affected accounts
-    // is attached to every record produced below.
-    util::MPTokenIssuanceIDs issuanceIDs;
-
-    if (txMeta.getResultTER() == xrpl::tesSUCCESS) {
-        for (auto const& node : txMeta.getNodes()) {
-            if (auto const issuanceID = util::getMPTokenIssuanceIDFromNode(node);
-                issuanceID.has_value()) {
-                issuanceIDs.insert(*issuanceID);
-            }
-        }
-    }
-
-    util::addMPTokenIssuanceIDsFromTx(issuanceIDs, sttx);
-
-    if (issuanceIDs.empty())
-        return {};
-
-    auto const accounts = txMeta.getAffectedAccounts();
-
-    std::vector<MPTokenIssuanceTransactionsData> result;
-    result.reserve(issuanceIDs.size());
-    for (auto const& issuanceID : issuanceIDs) {
-        result.push_back(
-            MPTokenIssuanceTransactionsData{
-                .mptIssuanceID = issuanceID,
-                .accounts = accounts,
-                .ledgerSequence = txMeta.getLgrSeq(),
-                .transactionIndex = txMeta.getIndex(),
-                .txHash = sttx.getTransactionID(),
-            }
-        );
-    }
-    return result;
+    return makeMPTokenIssuanceTransactionsData(
+        util::getMPTokenIssuanceIDsFromTx(txMeta, sttx), txMeta, sttx.getTransactionID()
+    );
 }
 
 std::optional<MPTHolderData>

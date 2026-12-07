@@ -1,10 +1,10 @@
 #include "migration/cassandra/MPTTransactionHistoryMigrator.hpp"
 
 #include "data/DBHelpers.hpp"
-#include "etl/MPTHelpers.hpp"
 #include "migration/cassandra/impl/TransactionsAdapter.hpp"
 #include "migration/cassandra/impl/Types.hpp"
 #include "util/Batching.hpp"
+#include "util/MPTIssuanceUtils.hpp"
 #include "util/config/ObjectView.hpp"
 
 #include <fmt/format.h>
@@ -46,8 +46,8 @@ MPTTransactionHistoryMigrator::runMigration(
     // Atomic because the adapter invokes the callback concurrently across scan workers.
     std::atomic<std::uint64_t> undecodableRows{0};
 
-    // Full-scan the transactions table in parallel; for each transaction reuse the live ETL
-    // extractor to derive the touched MPT issuances and affected accounts, then write both index
+    // Full-scan the transactions table in parallel; for each transaction derive the touched MPT
+    // issuances and affected accounts with the same helpers live ETL uses, then write both index
     // shapes. Token-range-edge re-reads and post-crash reruns re-upsert identical deterministic-key
     // rows, so the scan is idempotent without explicit deduplication.
     impl::TransactionsScanner scanner(
@@ -55,7 +55,9 @@ MPTTransactionHistoryMigrator::runMigration(
         impl::TransactionsAdapter(
             backend,
             [&](xrpl::STTx const& sttx, xrpl::TxMeta const& txMeta) {
-                auto indexData = etl::getMPTokenIssuanceTxsFromTx(txMeta, sttx);
+                auto indexData = makeMPTokenIssuanceTransactionsData(
+                    util::getMPTokenIssuanceIDsFromTx(txMeta, sttx), txMeta, sttx.getTransactionID()
+                );
                 if (indexData.empty())
                     return;
                 batchBuffer.add(std::move(indexData));
