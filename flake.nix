@@ -3,11 +3,12 @@
 
   inputs = {
     # Clio is built with the same toolchain as xrpld, so its dev shells are reused as is.
-    # Keep the revision in sync with the `ghcr.io/xrplf/xrpld/nix-ubuntu` image used in CI,
-    # so the local shell matches CI.
+    # Pin the latest xrpld commit that changed the dev shell: `flake.nix`, `flake.lock`,
+    # `rust-toolchain.toml`, `nix/` or `conan/` (the shell installs its Conan profiles).
+    # A matching `conan/` also stops profile reinstalls when switching to an xrpld checkout.
     # Its nixpkgs is deliberately not overridden with `follows`:
     # that would change the toolchain and lose the match with CI.
-    xrpld.url = "github:XRPLF/rippled/b099b259fb60f35fded12faee0538d343278bef3";
+    xrpld.url = "github:XRPLF/rippled/3f571b94dbfa63c10ef3c5cfdfa310f33795c1ce";
   };
 
   outputs =
