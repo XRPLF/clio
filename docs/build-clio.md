@@ -42,7 +42,7 @@ You can change it by using `$CONAN_HOME` env variable.
 
 > [!TIP]
 > To setup Conan automatically, you can run `conan/init.sh`.
-> This will set up the global configuration, profiles and hooks, and add the `xrplf` remote. It never deletes the Conan home directory.
+> This will set up the global configuration and profiles, and add the `xrplf` remote. It never deletes the Conan home directory.
 
 The instruction below assumes that `$CONAN_HOME` is not set.
 
@@ -105,15 +105,6 @@ conan remote add --index 0 xrplf https://conan.xrplf.org/repository/conan/
 ```
 
 Now you should be able to download the prebuilt dependencies (including `xrpl` package) on supported platforms.
-
-#### Hooks
-
-Clio needs the [Conan hooks](https://docs.conan.io/2/reference/extensions/hooks.html) from `conan/hooks` to consume some dependencies.
-Copy them into the `~/.conan2/extensions/hooks` folder:
-
-```sh
-conan config install conan/hooks -tf extensions/hooks
-```
 
 #### Conan lockfile
 
