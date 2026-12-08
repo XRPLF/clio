@@ -10,7 +10,7 @@ namespace migration::cassandra {
 /**
  * @brief Backfill migrator that indexes historical MPT issuance transactions.
  *
- * Full-scans the transactions table and reuses the live ETL extractor to populate the
+ * Full-scans the transactions table and reuses the helpers live ETL uses to populate the
  * mptoken_issuance_transactions and account_mptoken_issuance_transactions index tables, letting a
  * node serve complete results for transactions that predate live MPT indexing. The migrator is
  * non-blocking: it deliberately omits kCanBlockClio so a missing backfill never blocks Clio

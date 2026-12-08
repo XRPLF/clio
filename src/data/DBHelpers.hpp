@@ -2,6 +2,7 @@
 #pragma once
 
 #include "util/Assert.hpp"
+#include "util/MPTIssuanceUtils.hpp"
 
 #include <boost/container/flat_set.hpp>
 #include <xrpl/basics/Blob.h>
@@ -19,6 +20,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 /**
  * @brief Struct used to keep track of what to write to account_transactions/account_tx tables.
@@ -215,6 +217,46 @@ struct MPTokenIssuanceTransactionsData {
     bool
     operator==(MPTokenIssuanceTransactionsData const&) const = default;
 };
+
+/**
+ * @brief Build the MPT issuance transaction index records for a transaction.
+ *
+ * @note Produces one record per issuance; every record carries the same set of accounts affected
+ * by the transaction.
+ *
+ * @param issuanceIDs The issuances the transaction references, see
+ * util::getMPTokenIssuanceIDsFromTx.
+ * @param txMeta Transaction metadata.
+ * @param txHash Hash of the transaction.
+ * @return One record per issuance ID; empty if issuanceIDs is empty.
+ */
+inline std::vector<MPTokenIssuanceTransactionsData>
+makeMPTokenIssuanceTransactionsData(
+    util::MPTokenIssuanceIDs const& issuanceIDs,
+    xrpl::TxMeta const& txMeta,
+    xrpl::uint256 const& txHash
+)
+{
+    if (issuanceIDs.empty())
+        return {};
+
+    auto const accounts = txMeta.getAffectedAccounts();
+
+    std::vector<MPTokenIssuanceTransactionsData> result;
+    result.reserve(issuanceIDs.size());
+    for (auto const& issuanceID : issuanceIDs) {
+        result.push_back(
+            MPTokenIssuanceTransactionsData{
+                .mptIssuanceID = issuanceID,
+                .accounts = accounts,
+                .ledgerSequence = txMeta.getLgrSeq(),
+                .transactionIndex = txMeta.getIndex(),
+                .txHash = txHash,
+            }
+        );
+    }
+    return result;
+}
 
 /**
  * @brief Check whether the supplied object is a dir node.
