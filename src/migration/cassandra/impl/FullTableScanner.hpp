@@ -1,7 +1,7 @@
 #pragma once
 
-#include "etl/ETLHelpers.hpp"
 #include "util/Assert.hpp"
+#include "util/ThreadSafeQueue.hpp"
 #include "util/async/AnyExecutionContext.hpp"
 #include "util/async/AnyOperation.hpp"
 #include "util/async/context/BasicExecutionContext.hpp"
@@ -117,7 +117,7 @@ class FullTableScanner {
 
     util::async::AnyExecutionContext ctx_;
     std::size_t cursorsNum_;
-    etl::ThreadSafeQueue<TokenRange> queue_;
+    util::ThreadSafeQueue<TokenRange> queue_;
     std::vector<util::async::AnyOperation<void>> tasks_;
     TableAdapter reader_;
 
