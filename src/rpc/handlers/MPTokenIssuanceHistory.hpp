@@ -47,10 +47,12 @@ public:
      * @brief Minimum allowed value of the `limit` parameter.
      */
     static constexpr auto kLimitMin = rpc::spec::handlers::mptoken_issuance_history::kLimitMin;
+
     /**
      * @brief Maximum allowed value of the `limit` parameter.
      */
     static constexpr auto kLimitMax = rpc::spec::handlers::mptoken_issuance_history::kLimitMax;
+
     /**
      * @brief Default value of the `limit` parameter.
      */
@@ -60,7 +62,7 @@ public:
     /**
      * @brief The name used to query the issuance-history migrator's status.
      */
-    static constexpr char const* kMigratorName = "MPTTransactionHistoryMigrator";
+    static constexpr auto kMigratorName = "MPTTransactionHistoryMigrator";
 
     /**
      * @brief A struct to hold the marker data.
