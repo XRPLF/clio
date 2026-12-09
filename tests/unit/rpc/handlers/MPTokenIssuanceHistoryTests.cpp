@@ -1,5 +1,6 @@
 #include "data/Types.hpp"
 #include "migration/MigratiorStatus.hpp"
+#include "migration/cassandra/MPTTransactionHistoryMigrator.hpp"
 #include "rpc/Errors.hpp"
 #include "rpc/common/AnyHandler.hpp"
 #include "rpc/common/Types.hpp"
@@ -19,6 +20,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace rpc;
@@ -42,13 +44,16 @@ auto const kMigratedStatus =
 auto const kNotMigratedStatus =
     migration::MigratorStatus{migration::MigratorStatus::Status::NotMigrated}.toString();
 
+constexpr auto kRegisteredMigratorName = migration::cassandra::MPTTransactionHistoryMigrator::kName;
+
 }  // namespace
 
 struct RPCMPTokenIssuanceHistoryHandlerTest : HandlerBaseTest {
     RPCMPTokenIssuanceHistoryHandlerTest()
     {
         backend_->setRange(kMinSeq, kMaxSeq);
-        ON_CALL(*backend_, fetchMigratorStatus)
+        ON_CALL(*backend_, fetchMigratorStatus).WillByDefault(Return(std::nullopt));
+        ON_CALL(*backend_, fetchMigratorStatus(kRegisteredMigratorName, _))
             .WillByDefault(Return(std::optional<std::string>{kMigratedStatus}));
     }
 };
@@ -305,6 +310,14 @@ TEST_F(RPCMPTokenIssuanceHistoryHandlerTest, ContainsLedgerSpecifierAndRange)
     });
 }
 
+TEST(RPCMPTokenIssuanceHistoryHandlerGateTest, WaitsForTheRegisteredMigratorName)
+{
+    EXPECT_EQ(
+        std::string_view{MPTokenIssuanceHistoryHandler::kMigratorName},
+        std::string_view{kRegisteredMigratorName}
+    );
+}
+
 TEST_F(RPCMPTokenIssuanceHistoryHandlerTest, GateNotMigratedReturnsNotReady)
 {
     ON_CALL(*backend_, fetchMigratorStatus)
@@ -390,7 +403,7 @@ TEST_F(RPCMPTokenIssuanceHistoryHandlerTest, GateMigratedServesRequest)
 
 TEST_F(RPCMPTokenIssuanceHistoryHandlerTest, GateCachedMigratedShortCircuit)
 {
-    EXPECT_CALL(*backend_, fetchMigratorStatus(MPTokenIssuanceHistoryHandler::kMigratorName, _))
+    EXPECT_CALL(*backend_, fetchMigratorStatus(kRegisteredMigratorName, _))
         .Times(1)
         .WillOnce(Return(std::optional<std::string>{kMigratedStatus}));
 
@@ -412,7 +425,7 @@ TEST_F(RPCMPTokenIssuanceHistoryHandlerTest, GateCachedMigratedShortCircuit)
 
 TEST_F(RPCMPTokenIssuanceHistoryHandlerTest, GateCachedMigratedSurvivesHandlerCopy)
 {
-    EXPECT_CALL(*backend_, fetchMigratorStatus(MPTokenIssuanceHistoryHandler::kMigratorName, _))
+    EXPECT_CALL(*backend_, fetchMigratorStatus(kRegisteredMigratorName, _))
         .Times(1)
         .WillOnce(Return(std::optional<std::string>{kMigratedStatus}));
 

@@ -59,10 +59,8 @@ public:
 
     /**
      * @brief The name used to query the issuance-history migrator's status.
-     *
-     * This is a literal to keep Cassandra migration headers out of RPC.
      */
-    static constexpr char const* kMigratorName = "MPTokenIssuanceHistoryMigrator";
+    static constexpr char const* kMigratorName = "MPTTransactionHistoryMigrator";
 
     /**
      * @brief A struct to hold the marker data.
