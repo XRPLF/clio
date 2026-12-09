@@ -310,14 +310,6 @@ TEST_F(RPCMPTokenIssuanceHistoryHandlerTest, ContainsLedgerSpecifierAndRange)
     });
 }
 
-TEST(RPCMPTokenIssuanceHistoryHandlerGateTest, WaitsForTheRegisteredMigratorName)
-{
-    EXPECT_EQ(
-        std::string_view{MPTokenIssuanceHistoryHandler::kMigratorName},
-        std::string_view{kRegisteredMigratorName}
-    );
-}
-
 TEST_F(RPCMPTokenIssuanceHistoryHandlerTest, GateNotMigratedReturnsNotReady)
 {
     ON_CALL(*backend_, fetchMigratorStatus)

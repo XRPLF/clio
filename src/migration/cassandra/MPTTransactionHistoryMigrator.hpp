@@ -18,10 +18,10 @@ namespace migration::cassandra {
  */
 struct MPTTransactionHistoryMigrator {
     /** @brief Unique name used to identify and invoke this migrator. */
-    static constexpr char const* kName = "MPTTransactionHistoryMigrator";
+    static constexpr auto kName = "MPTTransactionHistoryMigrator";
 
     /** @brief Human-readable description of the migrator. */
-    static constexpr char const* kDescription =
+    static constexpr auto kDescription =
         "Backfills the MPT issuance transaction index tables from historical transactions";
 
     /** @brief The backend type this migrator runs against. */
