@@ -128,6 +128,34 @@ TEST(RPCErrorsTest, ClioErrorToJSONCustomStrCodeAndMessage)
     check(makeError(status), "customCode", ClioError::RpcMalformedCurrency, "customMessage");
 }
 
+TEST(RPCErrorsTest, ForwardingErrorsToJSON)
+{
+    check(
+        makeError(Status{ClioError::RpcForwardingConnectionError}),
+        "connectionError",
+        ClioError::RpcForwardingConnectionError,
+        "Couldn't connect to xrpld."
+    );
+    check(
+        makeError(Status{ClioError::RpcForwardingRequestError}),
+        "requestError",
+        ClioError::RpcForwardingRequestError,
+        "Error sending request to xrpld."
+    );
+    check(
+        makeError(Status{ClioError::RpcForwardingTimeout}),
+        "timeout",
+        ClioError::RpcForwardingTimeout,
+        "Request to xrpld timed out."
+    );
+    check(
+        makeError(Status{ClioError::RpcForwardingInvalidResponse}),
+        "invalidResponse",
+        ClioError::RpcForwardingInvalidResponse,
+        "Xrpld returned an invalid response."
+    );
+}
+
 TEST(RPCErrorsTest, InvalidClioErrorToJSON)
 {
     EXPECT_ANY_THROW((void)makeError(static_cast<ClioError>(999999)));
@@ -235,7 +263,7 @@ INSTANTIATE_TEST_SUITE_P(
         StatusStreamTestBundle{
             .testName = "StatusWithCodeAndExtraInfo",
             .status = Status{ClioError::RpcForwardingConnectionError, ExtraInfo{}},
-            .expectedOutput = "Code: 7000, Message: Couldn't connect to rippled., Extra Info: {}"
+            .expectedOutput = "Code: 7000, Message: Couldn't connect to xrpld., Extra Info: {}"
         },
         StatusStreamTestBundle{
             .testName = "StatusWithMessage",
@@ -258,10 +286,10 @@ INSTANTIATE_TEST_SUITE_P(
                 Status{
                     ClioError::RpcForwardingInvalidResponse,
                     "invalidResponse",
-                    "Rippled returned an invalid response."
+                    "Xrpld returned an invalid response."
                 },
             .expectedOutput =
-                "Code: 7003, Error: invalidResponse, Message: Rippled returned an invalid response."
+                "Code: 7003, Error: invalidResponse, Message: Xrpld returned an invalid response."
         }
     ),
     tests::util::kNameGenerator

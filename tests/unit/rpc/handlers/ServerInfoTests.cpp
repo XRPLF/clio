@@ -143,8 +143,10 @@ struct RPCServerInfoHandlerTest : HandlerBaseTest, MockLoadBalancerTest, MockCou
         EXPECT_EQ(info.at("load_factor").as_int64(), 234);
         EXPECT_TRUE(info.contains("validation_quorum"));
         EXPECT_EQ(info.at("validation_quorum").as_int64(), 456);
+        EXPECT_TRUE(info.contains("xrpld_version"));
+        EXPECT_EQ(boost::json::value_to<std::string>(info.at("xrpld_version")), "1234");
         EXPECT_TRUE(info.contains("rippled_version"));
-        EXPECT_EQ(boost::json::value_to<std::string>(info.at("rippled_version")), "1234");
+        EXPECT_EQ(info.at("rippled_version"), info.at("xrpld_version"));
         EXPECT_TRUE(info.contains("network_id"));
         EXPECT_EQ(info.at("network_id").as_int64(), 2);
     }
@@ -568,6 +570,10 @@ TEST_F(RPCServerInfoHandlerTest, XrpldForwardedValuesMissingNoExceptionThrown)
 
         validateNormalOutput(output);
         validateAdminOutput(output);
+
+        auto const& info = output.result.value().as_object().at("info").as_object();
+        EXPECT_FALSE(info.contains("xrpld_version"));
+        EXPECT_FALSE(info.contains("rippled_version"));
     });
 }
 
