@@ -156,22 +156,22 @@ getErrorInfo(ClioError code)
         {
             .code = ClioError::RpcForwardingConnectionError,
             .error = "connectionError",
-            .message = "Couldn't connect to rippled.",
+            .message = "Couldn't connect to xrpld.",
         },
         {
             .code = ClioError::RpcForwardingRequestError,
             .error = "requestError",
-            .message = "Error sending request to rippled.",
+            .message = "Error sending request to xrpld.",
         },
         {
             .code = ClioError::RpcForwardingTimeout,
             .error = "timeout",
-            .message = "Request to rippled timed out.",
+            .message = "Request to xrpld timed out.",
         },
         {
             .code = ClioError::RpcForwardingInvalidResponse,
             .error = "invalidResponse",
-            .message = "Rippled returned an invalid response.",
+            .message = "Xrpld returned an invalid response.",
         },
     });
 
