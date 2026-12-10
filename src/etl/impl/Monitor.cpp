@@ -59,9 +59,10 @@ void
 Monitor::notifyWriteConflict(uint32_t seq)
 {
     LOG(log_.warn()) << "Loader notified Monitor about write conflict at " << seq;
-    nextSequence_ =
-        seq + 1;  //  we already loaded the cache for seq just before we detected conflict
-    LOG(log_.warn()) << "Resume monitoring from " << nextSequence_;
+    // The loader has already updated the cache for seq, so monitoring can resume after it.
+    // A report can arrive late, so it only ever raises the resume point.
+    auto resume = conflictResumeSequence_.lock();
+    *resume = std::max(*resume, seq + 1);
 }
 
 void
@@ -120,6 +121,11 @@ void
 Monitor::doWork()
 {
     auto rng = backend_->hardFetchLedgerRangeNoThrow();
+    if (auto const resume = *conflictResumeSequence_.lock(); resume > nextSequence_) {
+        nextSequence_ = resume;
+        LOG(log_.warn()) << "Resume monitoring from " << nextSequence_;
+    }
+
     bool dbProgressedThisCycle = false;
     auto lck = updateData_.lock();
 
