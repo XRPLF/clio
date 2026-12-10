@@ -385,7 +385,7 @@ private:
             req.at(JS(params)).as_array().at(0).is_string() and
             req.at(JS(params)).as_array().at(0).as_string().empty();
 
-        // Note: all this compatibility dance is to match `rippled` as close as possible
+        // Note: all this compatibility dance is to match `xrpld` as close as possible
         return not hasParams or paramsIsEmptyString or paramsIsNull or paramsIsEmptyObject or
             arrayIsEmpty or firstArgIsEmptyString or firstArgIsNull;
     }

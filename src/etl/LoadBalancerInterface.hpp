@@ -102,16 +102,16 @@ public:
     toJson() const = 0;
 
     /**
-     * @brief Forward a JSON RPC request to a randomly selected rippled node.
+     * @brief Forward a JSON RPC request to a randomly selected xrpld node.
      *
      * @param request JSON-RPC request to forward
      * @param clientIp The IP address of the peer, if known
      * @param isAdmin Whether the request is from an admin
      * @param yield The coroutine context
-     * @return Response received from rippled node as JSON object on success or error on failure
+     * @return Response received from xrpld node as JSON object on success or error on failure
      */
     [[nodiscard]] virtual std::expected<boost::json::object, rpc::CombinedError>
-    forwardToRippled(
+    forwardToXrpld(
         boost::json::object const& request,
         std::optional<std::string> const& clientIp,
         bool isAdmin,

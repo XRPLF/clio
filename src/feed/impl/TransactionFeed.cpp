@@ -254,7 +254,7 @@ TransactionFeed::pub(
         }
 
         auto const& metaObj = pubObj[JS(meta)];
-        ASSERT(metaObj.is_object(), "meta must be an obj in rippled and clio");
+        ASSERT(metaObj.is_object(), "meta must be an obj in xrpld and clio");
         if (metaObj.as_object().contains("TransactionIndex") &&
             metaObj.as_object().at("TransactionIndex").is_int64()) {
             if (auto const& ctid = rpc::encodeCTID(
@@ -350,7 +350,7 @@ TransactionFeed::pub(
             notified_.clear();
             signal_.emit(allVersionsMsgs);
             // clear the notified set. If the same connection subscribes both transactions +
-            // proposed_transactions, rippled SENDS the same message twice
+            // proposed_transactions, xrpld SENDS the same message twice
             notified_.clear();
             txProposedSignal_.emit(allVersionsMsgs);
             notified_.clear();

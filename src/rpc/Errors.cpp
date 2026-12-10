@@ -152,7 +152,7 @@ getErrorInfo(ClioError code)
             .error = "paramsUnparsable",
             .message = "Params must be an array holding exactly one object.",
         },
-        // errors from forwarding to an upstream rippled source
+        // errors from forwarding to an upstream xrpld source
         {
             .code = ClioError::RpcForwardingConnectionError,
             .error = "connectionError",

@@ -46,7 +46,7 @@ SubscribeHandler::process(Input const& input, Context const& ctx) const
 {
     auto output = Output{};
 
-    // Mimic rippled. No matter what the request is, the api version changes for the whole session
+    // Mimic xrpld. No matter what the request is, the api version changes for the whole session
     ctx.session->setApiSubversion(ctx.apiVersion);
 
     if (input.streams) {

@@ -95,7 +95,7 @@ public:
     struct InfoSection {
         std::optional<AdminSection> adminSection = std::nullopt;  ///< Admin-only data
         std::string completeLedgers;  ///< Ledgers in the database, as `min-max`
-        uint32_t loadFactor = 1u;     ///< Load factor; rippled's takes precedence
+        uint32_t loadFactor = 1u;     ///< Load factor; xrpld's takes precedence
         /**
          * @brief Current time of the server
          */
@@ -110,9 +110,9 @@ public:
          */
         std::string xrplVersion = xrpl::build_info::getVersionString();
         /**
-         * @brief `info` from rippled's server_info
+         * @brief `info` from xrpld's server_info
          */
-        std::optional<boost::json::object> rippledInfo = std::nullopt;
+        std::optional<boost::json::object> xrpldInfo = std::nullopt;
         ValidatedLedgerSection validatedLedger = {};  ///< Latest validated ledger
         CacheSection cache = {};                      ///< State of the ledger cache
         bool isAmendmentBlocked = false;              ///< Whether ETL is amendment blocked
@@ -206,15 +206,15 @@ public:
             };
         }
 
-        auto const serverInfoRippled = balancer_->forwardToRippled(
+        auto const serverInfoXrpld = balancer_->forwardToXrpld(
             {{"command", "server_info"}}, ctx.clientIp, ctx.isAdmin, ctx.yield
         );
 
-        if (serverInfoRippled && !serverInfoRippled->contains(JS(error))) {
-            if (serverInfoRippled->contains(JS(result)) &&
-                serverInfoRippled->at(JS(result)).as_object().contains(JS(info))) {
-                output.info.rippledInfo =
-                    serverInfoRippled->at(JS(result)).as_object().at(JS(info)).as_object();
+        if (serverInfoXrpld && !serverInfoXrpld->contains(JS(error))) {
+            if (serverInfoXrpld->contains(JS(result)) &&
+                serverInfoXrpld->at(JS(result)).as_object().contains(JS(info))) {
+                output.info.xrpldInfo =
+                    serverInfoXrpld->at(JS(result)).as_object().at(JS(info)).as_object();
             }
         }
 
@@ -274,17 +274,17 @@ private:
         if (info.isCorruptionDetected)
             jv.as_object()["corruption_detected"] = true;
 
-        if (info.rippledInfo) {
-            auto const& rippledInfo = *info.rippledInfo;
+        if (info.xrpldInfo) {
+            auto const& xrpldInfo = *info.xrpldInfo;
 
-            if (rippledInfo.contains(JS(load_factor)))
-                jv.as_object()[JS(load_factor)] = rippledInfo.at(JS(load_factor));
-            if (rippledInfo.contains(JS(validation_quorum)))
-                jv.as_object()[JS(validation_quorum)] = rippledInfo.at(JS(validation_quorum));
-            if (rippledInfo.contains(JS(build_version)))
-                jv.as_object()["rippled_version"] = rippledInfo.at(JS(build_version));
-            if (rippledInfo.contains(JS(network_id)))
-                jv.as_object()[JS(network_id)] = rippledInfo.at(JS(network_id));
+            if (xrpldInfo.contains(JS(load_factor)))
+                jv.as_object()[JS(load_factor)] = xrpldInfo.at(JS(load_factor));
+            if (xrpldInfo.contains(JS(validation_quorum)))
+                jv.as_object()[JS(validation_quorum)] = xrpldInfo.at(JS(validation_quorum));
+            if (xrpldInfo.contains(JS(build_version)))
+                jv.as_object()["rippled_version"] = xrpldInfo.at(JS(build_version));
+            if (xrpldInfo.contains(JS(network_id)))
+                jv.as_object()[JS(network_id)] = xrpldInfo.at(JS(network_id));
         }
 
         if (info.adminSection) {

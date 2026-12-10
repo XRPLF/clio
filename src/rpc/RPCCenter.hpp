@@ -8,7 +8,7 @@ namespace rpc {
  * @brief Registry of RPC commands supported by Clio
  *
  * The RPCCenter maintains lists of RPC commands that can be handled locally
- * and those that need to be forwarded to rippled.
+ * and those that need to be forwarded to xrpld.
  */
 struct RPCCenter {
     /**
@@ -21,7 +21,7 @@ struct RPCCenter {
     isRpcName(std::string_view s);
 
     /**
-     * @brief Checks if a string is a RPC command handled by Clio without forwarding to rippled
+     * @brief Checks if a string is a RPC command handled by Clio without forwarding to xrpld
      *
      * @param s The string to check
      * @return true if the string is a handled RPC command, false otherwise
@@ -30,7 +30,7 @@ struct RPCCenter {
     isHandled(std::string_view s);
 
     /**
-     * @brief Checks if a string is a RPC command that will be forwarded to rippled
+     * @brief Checks if a string is a RPC command that will be forwarded to xrpld
      *
      * @param s The string to check
      * @return true if the string is a forwarded RPC command, false otherwise

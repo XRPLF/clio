@@ -264,7 +264,7 @@ LoadBalancer::fetchLedger(
 }
 
 std::expected<boost::json::object, rpc::CombinedError>
-LoadBalancer::forwardToRippled(
+LoadBalancer::forwardToXrpld(
     boost::json::object const& request,
     std::optional<std::string> const& clientIp,
     bool isAdmin,
@@ -295,7 +295,7 @@ LoadBalancer::forwardToRippled(
     rpc::ClioError error = rpc::ClioError::RpcForwardingConnectionError;
     while (numAttempts < sources_.size()) {
         auto [res, duration] = util::timed([&] {
-            return sources_[sourceIdx]->forwardToRippled(request, clientIp, xUserValue, yield);
+            return sources_[sourceIdx]->forwardToXrpld(request, clientIp, xUserValue, yield);
         });
         if (res) {
             forwardingCounters_.successDuration.get() += duration;
@@ -350,7 +350,7 @@ LoadBalancer::execute(
         LOG(log_.debug()) << "Attempting to execute func. ledger sequence = " << ledgerSequence
                           << " - source = " << source->toString();
         // Originally, it was (source->hasLedger(ledgerSequence) || true)
-        /* Sometimes rippled has ledger but doesn't actually know. However,
+        /* Sometimes xrpld has ledger but doesn't actually know. However,
         but this does NOT happen in the normal case and is safe to remove
         This || true is only needed when loading full history standalone */
         if (source->hasLedger(ledgerSequence)) {

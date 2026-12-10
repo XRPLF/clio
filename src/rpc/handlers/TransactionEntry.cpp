@@ -47,7 +47,7 @@ TransactionEntryHandler::process(
 
     // Note: transaction_entry is meant to only search a specified ledger for
     // the specified transaction. tx searches the entire range of history. For
-    // rippled, having two separate commands made sense, as tx would use SQLite
+    // xrpld, having two separate commands made sense, as tx would use SQLite
     // and transaction_entry used the nodestore. For clio though, there is no
     // difference between the implementation of these two, as clio only stores
     // transactions in a transactions table, where the key is the hash. However,

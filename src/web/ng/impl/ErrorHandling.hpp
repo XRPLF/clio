@@ -17,7 +17,7 @@
 namespace web::ng::impl {
 
 /**
- * @brief A helper that attempts to match rippled reporting mode HTTP errors as close as possible.
+ * @brief A helper that attempts to match xrpld reporting mode HTTP errors as close as possible.
  */
 class ErrorHelper {
     std::reference_wrapper<Request const> rawRequest_;
@@ -86,9 +86,9 @@ public:
     composeError(rpc::Status const& error) const;
 
     /**
-     * @brief Compose an error into json object from a rippled error.
+     * @brief Compose an error into json object from an xrpld error.
      *
-     * @param error The rippled error to compose into a json object.
+     * @param error The xrpld error to compose into a json object.
      * @return The composed json object.
      */
     [[nodiscard]] boost::json::object

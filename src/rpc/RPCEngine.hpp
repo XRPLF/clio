@@ -215,7 +215,7 @@ public:
      *
      * @param context The web context containing method, params, and ledger information
      * @param duration The time it took to execute the method specified in microseconds
-     * @param isForwarded Whether the request was forwarded to rippled or not
+     * @param isForwarded Whether the request was forwarded to xrpld or not
      */
     void
     notifyComplete(

@@ -82,7 +82,7 @@ AccountTxHandler::process(AccountTxHandler::Input const& input, Context const& c
         }
 
         if (!input.ledgerIndexMax && !input.ledgerIndexMin) {
-            // mimic rippled, when both range and index specified, respect the range.
+            // mimic xrpld, when both range and index specified, respect the range.
             // take ledger from ledgerHash or ledgerIndex only when range is not specified
             auto const expectedLgrInfo = getLedgerHeaderFromLedgerSpecifier(
                 *sharedPtrBackend_,

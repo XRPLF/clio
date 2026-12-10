@@ -20,7 +20,7 @@ Responsible investigation includes, but isn't limited to, the following:
 
 ## Bug Bounty Program
 
-[Ripple](https://ripple.com) is generously sponsoring a [bug bounty program](https://ripple.com/legal/bug-bounty/) for vulnerabilities in [`Clio`](https://github.com/XRPLF/clio) (and other related projects, like [`xrpld`](https://github.com/XRPLF/rippled), [`xrpl.js`](https://github.com/XRPLF/xrpl.js), [`xrpl-py`](https://github.com/XRPLF/xrpl-py), [`xrpl4j`](https://github.com/XRPLF/xrpl4j)).
+[Ripple](https://ripple.com) is generously sponsoring a [bug bounty program](https://ripple.com/legal/bug-bounty/) for vulnerabilities in [`Clio`](https://github.com/XRPLF/clio) (and other related projects, like [`xrpld`](https://github.com/XRPLF/xrpld), [`xrpl.js`](https://github.com/XRPLF/xrpl.js), [`xrpl-py`](https://github.com/XRPLF/xrpl-py), [`xrpl4j`](https://github.com/XRPLF/xrpl4j)).
 
 This program allows us to recognize and reward individuals or groups that identify and report bugs.
 

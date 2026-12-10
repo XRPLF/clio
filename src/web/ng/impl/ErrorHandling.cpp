@@ -66,7 +66,7 @@ ErrorHelper::makeError(rpc::Status const& err) const
         return Response{http::status::bad_request, composeError(err), rawRequest_};
     }
 
-    // Note: a collection of crutches to match rippled output follows
+    // Note: a collection of crutches to match xrpld output follows
     if (auto const clioCode = std::get_if<rpc::ClioError>(&err.code)) {
         switch (*clioCode) {
             case rpc::ClioError::RpcInvalidApiVersion:

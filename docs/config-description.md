@@ -215,7 +215,7 @@ This document provides a list of all available Clio configuration properties in 
 - **Type**: double
 - **Default value**: `0`
 - **Constraints**: The value must be a positive double number.
-- **Description**: Specifies the timeout duration (in seconds) for the forwarding cache used in `rippled` communication. A value of `0` means disabling this feature.
+- **Description**: Specifies the timeout duration (in seconds) for the forwarding cache used in `xrpld` communication. A value of `0` means disabling this feature.
 
 ### forwarding.request_timeout
 
@@ -223,7 +223,7 @@ This document provides a list of all available Clio configuration properties in 
 - **Type**: double
 - **Default value**: `10`
 - **Constraints**: The value must be a positive double number.
-- **Description**: Specifies the timeout duration (in seconds) for the forwarding request used in `rippled` communication.
+- **Description**: Specifies the timeout duration (in seconds) for the forwarding request used in `xrpld` communication.
 
 ### rpc.cache_timeout
 
@@ -399,7 +399,7 @@ This document provides a list of all available Clio configuration properties in 
 - **Type**: int
 - **Default value**: `1`
 - **Constraints**: The minimum value is `1`. The maximum value is `4294967295`.
-- **Description**: The number of worker threads or processes that are responsible for managing and processing subscription-based tasks from `rippled`.
+- **Description**: The number of worker threads or processes that are responsible for managing and processing subscription-based tasks from `xrpld`.
 
 ### graceful_period
 
@@ -471,7 +471,7 @@ This document provides a list of all available Clio configuration properties in 
 - **Type**: string
 - **Default value**: None
 - **Constraints**: None
-- **Description**: The path to a file where cache will be saved to on shutdown and loaded from on startup. If the file couldn't be read Clio will load cache as usual (from DB or from rippled).
+- **Description**: The path to a file where cache will be saved to on shutdown and loaded from on startup. If the file couldn't be read Clio will load cache as usual (from DB or from xrpld).
 
 ### cache.file.max_sequence_age
 

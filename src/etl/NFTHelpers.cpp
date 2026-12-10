@@ -88,7 +88,7 @@ getNFTokenMintData(xrpl::TxMeta const& txMeta, xrpl::STTx const& sttx)
             // field changing, but no NFTs within that page changing. In this
             // case, there will be no previous NFTs and we need to skip.
             // However, there will always be NFTs listed in the final fields,
-            // as rippled outputs all fields in final fields even if they were
+            // as xrpld outputs all fields in final fields even if they were
             // not changed.
             auto const& previousFields =
                 node.peekAtField(xrpl::sfPreviousFields).downcast<xrpl::STObject>();

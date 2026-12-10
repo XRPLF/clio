@@ -18,30 +18,30 @@ docker run --rm -p 9042:9042 --name clio-scylla -d scylladb/scylla:2026.1
 
 ## Check the server status of Clio
 
-To check if Clio is syncing with rippled:
+To check if Clio is syncing with xrpld:
 
 ```sh
 curl -v -d '{"method":"server_info", "params":[{}]}' 127.0.0.1:51233|python3 -m json.tool|grep seq
 ```
 
-If Clio is syncing with rippled, the `seq` value will be increasing.
+If Clio is syncing with xrpld, the `seq` value will be increasing.
 
 ## Clio fails to start
 
-If you see the error log message `Failed to fetch ETL state from...`, this means the configured rippled node is not reachable. Check the following:
+If you see the error log message `Failed to fetch ETL state from...`, this means the configured xrpld node is not reachable. Check the following:
 
-- Make sure the rippled node is running at the specified address and port.
-- Make sure the rippled node is accessible from the machine where Clio is running.
+- Make sure the xrpld node is running at the specified address and port.
+- Make sure the xrpld node is accessible from the machine where Clio is running.
 
-If you would like to run Clio without an available rippled node, you can add below setting to Clio's configuration file:
+If you would like to run Clio without an available xrpld node, you can add below setting to Clio's configuration file:
 
 ```text
 "allow_no_etl": true
 ```
 
-## Clio is not added to secure_gateway in rippled's config
+## Clio is not added to secure_gateway in xrpld's config
 
-If you see the warning message `AsyncCallData is_unlimited is false.`, this means that Clio is not added to the `secure_gateway` of `port_grpc` session in the rippled configuration file. It will slow down the sync process. Please add Clio's IP to the `secure_gateway` in the rippled configuration file for both grpc and ws port.
+If you see the warning message `AsyncCallData is_unlimited is false.`, this means that Clio is not added to the `secure_gateway` of `port_grpc` session in the xrpld configuration file. It will slow down the sync process. Please add Clio's IP to the `secure_gateway` in the xrpld configuration file for both grpc and ws port.
 
 ## Clio is slow
 
