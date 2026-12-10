@@ -281,8 +281,13 @@ private:
                 jv.as_object()[JS(load_factor)] = xrpldInfo.at(JS(load_factor));
             if (xrpldInfo.contains(JS(validation_quorum)))
                 jv.as_object()[JS(validation_quorum)] = xrpldInfo.at(JS(validation_quorum));
-            if (xrpldInfo.contains(JS(build_version)))
-                jv.as_object()["rippled_version"] = xrpldInfo.at(JS(build_version));
+            if (xrpldInfo.contains(JS(build_version))) {
+                auto& infoObj = jv.as_object();
+                infoObj["xrpld_version"] = xrpldInfo.at(JS(build_version));
+                // The old field name stays for compatibility. Its value is a copy of the new field.
+                auto const xrpldVersion = infoObj.at("xrpld_version");
+                infoObj["rippled_version"] = xrpldVersion;
+            }
             if (xrpldInfo.contains(JS(network_id)))
                 jv.as_object()[JS(network_id)] = xrpldInfo.at(JS(network_id));
         }
