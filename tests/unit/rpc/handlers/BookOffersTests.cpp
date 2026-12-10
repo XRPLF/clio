@@ -197,7 +197,7 @@ generateParameterBookOffersTestBundles()
             // Clio deliberately skips the early "is currency a string" check (see kTakerValidator)
             // and lets it fall through to the section's own currency validator, which is wrapped
             // in withCustomError(currency, RpcDstAmtMalformed) with no message override, so the
-            // default rippled message/token for that code is what surfaces.
+            // default xrpld message/token for that code is what surfaces.
             .testName = "TakerGetsCurrencyNotString",
             .testJson = R"JSON({
                 "taker_gets": {
@@ -614,7 +614,7 @@ generateParameterBookOffersTestBundles()
             .expectedErrorMessage = "No such market.",
         },
         // The "account one" issuer (rrrrrrrrrrrrrrrrrrrrBZbvji == xrpl::noAccount()) is rejected,
-        // mirroring rippled's parseTakerIssuerJSON "bad issuer account one" check.
+        // mirroring xrpld's parseTakerIssuerJSON "bad issuer account one" check.
         ParameterTestBundle{
             .testName = "TakerGetsIssuerAccountOne",
             .testJson = R"JSON({
@@ -1967,7 +1967,7 @@ TEST_F(RPCBookOffersHandlerTest, MPTGetsEmptyBook)
         .WillByDefault(Return(std::optional<xrpl::uint256>{}));
 
     // Global-freeze and transfer-rate both look up the issuer's account (book.out.getIssuer()),
-    // matching rippled's getBookPage; the two lookups hit the same issuer-account key. The XRP
+    // matching xrpld's getBookPage; the two lookups hit the same issuer-account key. The XRP
     // side (taker_pays) returns immediately without a backend call.
     auto const mptIssuerAccountKey = xrpl::keylet::account(mptIssue.getIssuer()).key;
     EXPECT_CALL(*backend_, doFetchLedgerObject).Times(2);
@@ -2005,7 +2005,7 @@ TEST_F(RPCBookOffersHandlerTest, MPTGetsEmptyBook)
 // Standalone MPT test: an offer selling MPT (taker_gets) for XRP (taker_pays) where the
 // offer owner holds an MPToken balance. Exercises the MPT funding path in postProcessOrderBook:
 // accountHoldsMPT reads the owner's sfMPTAmount and the multiply uses saTakerPays.asset().
-// Global-freeze and transfer-rate follow rippled and look up the issuer's account (absent here,
+// Global-freeze and transfer-rate follow xrpld and look up the issuer's account (absent here,
 // so no freeze and a parity rate).
 TEST_F(RPCBookOffersHandlerTest, MPTGetsFundedOffer)
 {
@@ -2100,7 +2100,7 @@ TEST_F(RPCBookOffersHandlerTest, MPTGetsFundedOffer)
 }
 
 // Standalone MPT test: an offer selling MPT whose issuance requires authorization, owned by a
-// holder whose MPToken is NOT authorized. Mirrors rippled's getBookPage, which calls accountHolds
+// holder whose MPToken is NOT authorized. Mirrors xrpld's getBookPage, which calls accountHolds
 // with AuthHandling::ZeroIfUnauthorized: the unauthorized holder is treated as unfunded even though
 // they carry a positive MPToken balance.
 TEST_F(RPCBookOffersHandlerTest, MPTGetsUnauthorizedOfferUnfunded)

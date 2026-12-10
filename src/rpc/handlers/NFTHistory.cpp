@@ -60,7 +60,7 @@ NFTHistoryHandler::process(NFTHistoryHandler::Input const& input, Context const&
         return Error{Status{XrpldError::RpcLgrIdxsInvalid}};
 
     if (not input.ledger.isUnspecified()) {
-        // rippled does not have this check
+        // xrpld does not have this check
         if (input.ledgerIndexMax || input.ledgerIndexMin) {
             return Error{Status{XrpldError::RpcInvalidParams, "containsLedgerSpecifierAndRange"}};
         }

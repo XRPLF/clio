@@ -1,32 +1,32 @@
-# How to configure Clio and `rippled`
+# How to configure Clio and `xrpld`
 
 ## Ports
 
-Clio needs access to a `rippled` server in order to work. The following configurations are required for Clio and `rippled` to communicate:
+Clio needs access to an `xrpld` server in order to work. The following configurations are required for Clio and `xrpld` to communicate:
 
 1. In the Clio config file, provide the following:
-   - The IP of the `rippled` server
+   - The IP of the `xrpld` server
 
-   - The port on which `rippled` is accepting unencrypted WebSocket connections
+   - The port on which `xrpld` is accepting unencrypted WebSocket connections
 
-   - The port on which `rippled` is handling gRPC requests
+   - The port on which `xrpld` is handling gRPC requests
 
-2. In the `rippled` config file, you need to open:
+2. In the `xrpld` config file, you need to open:
    - A port to accept unencrypted WebSocket connections
 
    - A port to handle gRPC requests, with the IP(s) of Clio specified in the `secure_gateway` entry
 
-The example configs of [rippled](https://github.com/XRPLF/rippled/blob/develop/cfg/rippled-example.cfg) and [Clio](../docs/examples/config/example-config.json) are set up in a way that minimal changes are required. However, if you want to view all configuration keys available in Clio, see [config-description.md](./config-description.md).
+The example configs of [xrpld](https://github.com/XRPLF/xrpld/blob/develop/cfg/xrpld-example.cfg) and [Clio](../docs/examples/config/example-config.json) are set up in a way that minimal changes are required. However, if you want to view all configuration keys available in Clio, see [config-description.md](./config-description.md).
 
-When running locally, the only change needed is to uncomment the `port_grpc` section of the `rippled` config.
+When running locally, the only change needed is to uncomment the `port_grpc` section of the `xrpld` config.
 
-If you're running Clio and `rippled` on separate machines, in addition to uncommenting the `port_grpc` section, a few other steps must be taken:
+If you're running Clio and `xrpld` on separate machines, in addition to uncommenting the `port_grpc` section, a few other steps must be taken:
 
-1. Change the `ip` in `etl_sources` to the IP where your `rippled` server is running.
+1. Change the `ip` in `etl_sources` to the IP where your `xrpld` server is running.
 
-2. Open a public, unencrypted WebSocket port on your `rippled` server.
+2. Open a public, unencrypted WebSocket port on your `xrpld` server.
 
-3. In the `rippled` config, change the IP specified for `secure_gateway`, under the `port_grpc` and websocket server sections, to the IP of your Clio server. This entry can take the form of a comma-separated list if you are running multiple Clio nodes.
+3. In the `xrpld` config, change the IP specified for `secure_gateway`, under the `port_grpc` and websocket server sections, to the IP of your Clio server. This entry can take the form of a comma-separated list if you are running multiple Clio nodes.
 
 ## Ledger sequence
 

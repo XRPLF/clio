@@ -972,7 +972,7 @@ TEST(RPCAccountInfoHandlerSpecTest, DeprecatedFields)
 TEST_F(RPCAccountInfoHandlerTest, UrlGravatarUsesHttps)
 {
     // Regression for https://github.com/XRPLF/clio/issues/3291: for accounts with EmailHash set,
-    // account_data.urlgravatar must use https, to match rippled (rippled PR #6529).
+    // account_data.urlgravatar must use https, to match xrpld (xrpld PR #6529).
     auto const ledgerHeader = createLedgerHeader(kLedgerHash, 30);
     EXPECT_CALL(*backend_, fetchLedgerBySequence).WillOnce(Return(ledgerHeader));
 

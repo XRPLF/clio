@@ -21,7 +21,7 @@
 namespace web::impl {
 
 /**
- * @brief A helper that attempts to match rippled reporting mode HTTP errors as close as possible.
+ * @brief A helper that attempts to match xrpld reporting mode HTTP errors as close as possible.
  */
 class ErrorHelper {
     std::shared_ptr<web::ConnectionBase> connection_;
@@ -42,7 +42,7 @@ public:
         if (connection_->upgraded) {
             connection_->send(boost::json::serialize(composeError(err)));
         } else {
-            // Note: a collection of crutches to match rippled output follows
+            // Note: a collection of crutches to match xrpld output follows
             if (auto const clioCode = std::get_if<rpc::ClioError>(&err.code)) {
                 switch (*clioCode) {
                     case rpc::ClioError::RpcInvalidApiVersion:

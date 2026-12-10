@@ -54,7 +54,7 @@ struct RPCServerInfoHandlerTest : HandlerBaseTest, MockLoadBalancerTest, MockCou
         EXPECT_CALL(*backend_, fetchLedgerBySequence).WillOnce(Return(ledgerHeader));
         EXPECT_CALL(*backend_, doFetchLedgerObject)
             .WillOnce(Return(createLegacyFeeSettingBlob(1, 2, 3, 4, 0)));
-        EXPECT_CALL(*mockLoadBalancerPtr_, forwardToRippled(_, Eq(kClientIp), false, _))
+        EXPECT_CALL(*mockLoadBalancerPtr_, forwardToXrpld(_, Eq(kClientIp), false, _))
             .WillOnce(Return(std::unexpected{rpc::ClioError::RpcForwardingInvalidResponse}));
         EXPECT_CALL(*mockCountersPtr_, uptime).WillOnce(Return(std::chrono::seconds{1234}));
         EXPECT_CALL(*mockETLServicePtr_, isAmendmentBlocked).WillOnce(Return(false));
@@ -135,7 +135,7 @@ struct RPCServerInfoHandlerTest : HandlerBaseTest, MockLoadBalancerTest, MockCou
     }
 
     static void
-    validateRippledOutput(rpc::ReturnType const& output)
+    validateXrpldOutput(rpc::ReturnType const& output)
     {
         auto const& result = output.result.value().as_object();
         auto const& info = result.at("info").as_object();
@@ -251,7 +251,7 @@ TEST_F(RPCServerInfoHandlerTest, AmendmentBlockedIsPresentIfSet)
     EXPECT_CALL(*backend_, doFetchLedgerObject).WillOnce(Return(feeBlob));
 
     EXPECT_CALL(
-        *rawBalancerPtr, forwardToRippled(testing::_, testing::Eq(kClientIp), false, testing::_)
+        *rawBalancerPtr, forwardToXrpld(testing::_, testing::Eq(kClientIp), false, testing::_)
     )
         .WillOnce(Return(std::unexpected{rpc::ClioError::RpcForwardingInvalidResponse}));
 
@@ -292,7 +292,7 @@ TEST_F(RPCServerInfoHandlerTest, CorruptionDetectedIsPresentIfSet)
     EXPECT_CALL(*backend_, doFetchLedgerObject).WillOnce(Return(feeBlob));
 
     EXPECT_CALL(
-        *rawBalancerPtr, forwardToRippled(testing::_, testing::Eq(kClientIp), false, testing::_)
+        *rawBalancerPtr, forwardToXrpld(testing::_, testing::Eq(kClientIp), false, testing::_)
     )
         .WillOnce(Return(std::unexpected{rpc::ClioError::RpcForwardingInvalidResponse}));
 
@@ -332,7 +332,7 @@ TEST_F(RPCServerInfoHandlerTest, CacheReportsEnabledFlagCorrectly)
     EXPECT_CALL(*backend_, doFetchLedgerObject).Times(2).WillRepeatedly(Return(feeBlob));
 
     EXPECT_CALL(
-        *rawBalancerPtr, forwardToRippled(testing::_, testing::Eq(kClientIp), false, testing::_)
+        *rawBalancerPtr, forwardToXrpld(testing::_, testing::Eq(kClientIp), false, testing::_)
     )
         .Times(2)
         .WillRepeatedly(Return(std::unexpected{rpc::ClioError::RpcForwardingInvalidResponse}));
@@ -389,7 +389,7 @@ TEST_F(RPCServerInfoHandlerTest, AdminSectionPresentWhenAdminFlagIsSet)
     auto const feeBlob = createLegacyFeeSettingBlob(1, 2, 3, 4, 0);
     EXPECT_CALL(*backend_, doFetchLedgerObject).WillOnce(Return(feeBlob));
 
-    EXPECT_CALL(*rawBalancerPtr, forwardToRippled).WillOnce(Return(empty));
+    EXPECT_CALL(*rawBalancerPtr, forwardToXrpld).WillOnce(Return(empty));
 
     EXPECT_CALL(*rawCountersPtr, uptime).WillOnce(Return(std::chrono::seconds{1234}));
 
@@ -432,7 +432,7 @@ TEST_F(RPCServerInfoHandlerTest, BackendCountersPresentWhenRequestWithParam)
     auto const feeBlob = createLegacyFeeSettingBlob(1, 2, 3, 4, 0);
     EXPECT_CALL(*backend_, doFetchLedgerObject).WillOnce(Return(feeBlob));
 
-    EXPECT_CALL(*rawBalancerPtr, forwardToRippled).WillOnce(Return(empty));
+    EXPECT_CALL(*rawBalancerPtr, forwardToXrpld).WillOnce(Return(empty));
 
     EXPECT_CALL(*rawCountersPtr, uptime).WillOnce(Return(std::chrono::seconds{1234}));
 
@@ -469,7 +469,7 @@ TEST_F(RPCServerInfoHandlerTest, BackendCountersPresentWhenRequestWithParam)
     });
 }
 
-TEST_F(RPCServerInfoHandlerTest, RippledForwardedValuesPresent)
+TEST_F(RPCServerInfoHandlerTest, XrpldForwardedValuesPresent)
 {
     MockLoadBalancer const* rawBalancerPtr = mockLoadBalancerPtr_.get();
     MockCounters const* rawCountersPtr = mockCountersPtr_.get();
@@ -486,7 +486,7 @@ TEST_F(RPCServerInfoHandlerTest, RippledForwardedValuesPresent)
 
     EXPECT_CALL(*rawETLServicePtr, isAmendmentBlocked).WillOnce(Return(false));
 
-    auto const rippledObj = boost::json::parse(R"JSON({
+    auto const xrpldObj = boost::json::parse(R"JSON({
         "result": {
             "info": {
                 "build_version": "1234",
@@ -496,7 +496,7 @@ TEST_F(RPCServerInfoHandlerTest, RippledForwardedValuesPresent)
             }
         }
     })JSON");
-    EXPECT_CALL(*rawBalancerPtr, forwardToRippled).WillOnce(Return(rippledObj.as_object()));
+    EXPECT_CALL(*rawBalancerPtr, forwardToXrpld).WillOnce(Return(xrpldObj.as_object()));
 
     // admin calls
     EXPECT_CALL(*rawCountersPtr, report).WillOnce(Return(empty));
@@ -519,11 +519,11 @@ TEST_F(RPCServerInfoHandlerTest, RippledForwardedValuesPresent)
 
         validateNormalOutput(output);
         validateAdminOutput(output);
-        validateRippledOutput(output);
+        validateXrpldOutput(output);
     });
 }
 
-TEST_F(RPCServerInfoHandlerTest, RippledForwardedValuesMissingNoExceptionThrown)
+TEST_F(RPCServerInfoHandlerTest, XrpldForwardedValuesMissingNoExceptionThrown)
 {
     MockLoadBalancer const* rawBalancerPtr = mockLoadBalancerPtr_.get();
     MockCounters const* rawCountersPtr = mockCountersPtr_.get();
@@ -540,12 +540,12 @@ TEST_F(RPCServerInfoHandlerTest, RippledForwardedValuesMissingNoExceptionThrown)
 
     EXPECT_CALL(*rawETLServicePtr, isAmendmentBlocked).WillOnce(Return(false));
 
-    auto const rippledObj = boost::json::parse(R"JSON({
+    auto const xrpldObj = boost::json::parse(R"JSON({
         "result": {
             "info": {}
         }
     })JSON");
-    EXPECT_CALL(*rawBalancerPtr, forwardToRippled).WillOnce(Return(rippledObj.as_object()));
+    EXPECT_CALL(*rawBalancerPtr, forwardToXrpld).WillOnce(Return(xrpldObj.as_object()));
 
     // admin calls
     EXPECT_CALL(*rawCountersPtr, report).WillOnce(Return(empty));

@@ -69,13 +69,13 @@
         "lastModified": 1796409455,
         "narHash": "sha256-iGgeitYSBGyi4rvmijcJ1wmkqHk38tqvh91EkZyQ5uk=",
         "owner": "XRPLF",
-        "repo": "rippled",
+        "repo": "xrpld",
         "rev": "3f571b94dbfa63c10ef3c5cfdfa310f33795c1ce",
         "type": "github"
       },
       "original": {
         "owner": "XRPLF",
-        "repo": "rippled",
+        "repo": "xrpld",
         "rev": "3f571b94dbfa63c10ef3c5cfdfa310f33795c1ce",
         "type": "github"
       }

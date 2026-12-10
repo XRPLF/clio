@@ -104,7 +104,7 @@ ProposedTransactionFeed::pub(boost::json::object const& receivedTxJson)
     }();
 
     auto const allVersionMsgs = std::make_shared<AllVersionMsgsType>(
-        // v1: forward as-is (rippled sends "transaction" key)
+        // v1: forward as-is (xrpld sends "transaction" key)
         boost::json::serialize(receivedTxJson),
         boost::json::serialize(v2Json)
     );
@@ -120,7 +120,7 @@ ProposedTransactionFeed::pub(boost::json::object const& receivedTxJson)
             // Prevent the same connection from receiving the same message twice if it is subscribed
             // to multiple accounts. However, if the same connection subscribes both stream and
             // account, it will still receive the message twice. notified_ can be cleared before
-            // signal_ emit to improve this, but let's keep it as is for now, since rippled acts
+            // signal_ emit to improve this, but let's keep it as is for now, since xrpld acts
             // like this.
             notified_.clear();
             for (auto const& account : affectedAccounts)

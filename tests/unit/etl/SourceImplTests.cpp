@@ -62,11 +62,11 @@ struct ForwardingSourceMock {
         (std::string const&, std::string const&, std::chrono::steady_clock::duration)
     );
 
-    using ForwardToRippledReturnType = std::expected<boost::json::object, rpc::ClioError>;
+    using ForwardToXrpldReturnType = std::expected<boost::json::object, rpc::ClioError>;
     using ClientIpOpt = std::optional<std::string>;
     MOCK_METHOD(
-        ForwardToRippledReturnType,
-        forwardToRippled,
+        ForwardToXrpldReturnType,
+        forwardToXrpld,
         (boost::json::object const&,
          ClientIpOpt const&,
          std::string_view,
@@ -224,18 +224,18 @@ TEST_F(SourceImplTest, loadInitialLedgerSuccessPath)
     EXPECT_EQ(res, response);
 }
 
-TEST_F(SourceImplTest, forwardToRippled)
+TEST_F(SourceImplTest, forwardToXrpld)
 {
     boost::json::object const request = {{"some_key", "some_value"}};
     std::optional<std::string> const clientIp = "some_client_ip";
     std::string_view xUserValue = "some_user";
 
-    EXPECT_CALL(forwardingSourceMock_, forwardToRippled(request, clientIp, xUserValue, testing::_))
+    EXPECT_CALL(forwardingSourceMock_, forwardToXrpld(request, clientIp, xUserValue, testing::_))
         .WillOnce(Return(request));
 
     boost::asio::io_context ioContext;
     util::spawn(ioContext, [&](boost::asio::yield_context yield) {
-        auto const response = source_.forwardToRippled(request, clientIp, xUserValue, yield);
+        auto const response = source_.forwardToXrpld(request, clientIp, xUserValue, yield);
         EXPECT_EQ(response, request);
     });
     ioContext.run();

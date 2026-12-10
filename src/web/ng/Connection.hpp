@@ -122,7 +122,7 @@ public:
     /**
      * @brief The default timeout for send, receive, and close operations.
      * @note This value should be higher than forwarding timeout to not disconnect clients if
-     * rippled is slow.
+     * xrpld is slow.
      */
     static constexpr std::chrono::steady_clock::duration kDefaultTimeout = std::chrono::seconds{11};
 

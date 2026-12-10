@@ -1,6 +1,6 @@
 FROM ubuntu:22.04
 
-# Clio needs a CA bundle to start: it verifies TLS connections to rippled against it.
+# Clio needs a CA bundle to start: it verifies TLS connections to xrpld against it.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*

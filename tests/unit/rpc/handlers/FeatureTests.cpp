@@ -58,7 +58,7 @@ static auto
 generateTestValuesForParametersTest()
 {
     return std::vector<RPCFeatureHandlerParamTestCaseBundle>{
-        // Note: on rippled this and below returns "badFeature"
+        // Note: on xrpld this and below returns "badFeature"
         RPCFeatureHandlerParamTestCaseBundle{
             .testName = "InvalidTypeFeatureBool",
             .testJson = R"JSON({"feature": true})JSON",
@@ -83,7 +83,7 @@ generateTestValuesForParametersTest()
             .expectedError = "invalidParams",
             .expectedErrorMessage = "Invalid parameters.",
         },
-        // Note: this and below internal errors on rippled
+        // Note: this and below internal errors on xrpld
         RPCFeatureHandlerParamTestCaseBundle{
             .testName = "InvalidTypeFeatureObj",
             .testJson = R"JSON({"feature": {}})JSON",

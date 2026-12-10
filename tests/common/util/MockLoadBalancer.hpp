@@ -36,10 +36,10 @@ struct MockLoadBalancer : etl::LoadBalancerInterface {
     MOCK_METHOD(boost::json::value, toJson, (), (const, override));
     MOCK_METHOD(std::optional<etl::ETLState>, getETLState, (), (noexcept, override));
 
-    using ForwardToRippledReturnType = std::expected<boost::json::object, rpc::CombinedError>;
+    using ForwardToXrpldReturnType = std::expected<boost::json::object, rpc::CombinedError>;
     MOCK_METHOD(
-        ForwardToRippledReturnType,
-        forwardToRippled,
+        ForwardToXrpldReturnType,
+        forwardToXrpld,
         (boost::json::object const&,
          std::optional<std::string> const&,
          bool,

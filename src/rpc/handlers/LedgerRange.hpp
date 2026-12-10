@@ -16,7 +16,7 @@ namespace rpc {
  * @brief The ledger_range command returns the index number of the earliest and latest ledgers that
  * the server has.
  *
- * Not documented in the official rippled API docs.
+ * Not documented in the official xrpld API docs.
  */
 class LedgerRangeHandler {
     std::shared_ptr<BackendInterface> sharedPtrBackend_;

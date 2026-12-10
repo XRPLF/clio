@@ -190,7 +190,7 @@ insertDeliveredAmount(
  * @brief Add "mpt_issuance_id" into various MPTToken transaction json.
  * @note We add "mpt_issuance_id" into the meta part of MPTokenIssuanceCreate only. The reason is
  * because the mpt_issuance_id is generated only after one submits MPTokenIssuanceCreate, so there’s
- * no way to know what the id is. (rippled)
+ * no way to know what the id is. (xrpld)
  *
  * @param txnJson The transaction Json object
  * @param txn The txn object
@@ -245,18 +245,18 @@ boost::json::object
 toJson(xrpl::TxMeta const& meta);
 
 /**
- * @brief Alias for the JSON value type used by libxrpl (rippled).
+ * @brief Alias for the JSON value type used by libxrpl (xrpld).
  */
-using RippledJson = json::Value;
+using XrpldJson = json::Value;
 
 /**
- * @brief Convert a RippledJson to boost::json::value
+ * @brief Convert a XrpldJson to boost::json::value
  *
- * @param value The RippledJson to convert
+ * @param value The XrpldJson to convert
  * @return The JSON value
  */
 boost::json::value
-toBoostJson(RippledJson const& value);
+toBoostJson(XrpldJson const& value);
 
 /**
  * @brief Generate a JSON object to publish ledger message
@@ -758,7 +758,7 @@ bool
 specifiesCurrentOrClosedLedger(boost::json::object const& request);
 
 /**
- * @brief Check whether a request requires administrative privileges on rippled side.
+ * @brief Check whether a request requires administrative privileges on xrpld side.
  *
  * @param method The method name to check
  * @param request The request to check

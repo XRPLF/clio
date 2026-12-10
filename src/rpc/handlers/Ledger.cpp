@@ -122,7 +122,7 @@ LedgerHandler::process(LedgerHandler::Input const& input, Context const& ctx) co
                                     account,
                                     amount.template get<xrpl::Issue>().currency,
                                     amount.getIssuer(),
-                                    false,  // fhIGNORE_FREEZE from rippled
+                                    false,  // fhIGNORE_FREEZE from xrpld
                                     ctx.yield
                                 );
                                 entry[JS(owner_funds)] = ownerFunds.getText();

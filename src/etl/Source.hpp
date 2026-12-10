@@ -132,18 +132,18 @@ public:
     ) = 0;
 
     /**
-     * @brief Forward a request to rippled.
+     * @brief Forward a request to xrpld.
      *
      * @param request The request to forward
-     * @param forwardToRippledClientIp IP of the client forwarding this request if known
+     * @param forwardToXrpldClientIp IP of the client forwarding this request if known
      * @param xUserValue Value of the X-User header
      * @param yield The coroutine context
      * @return Response on success or error on failure
      */
     [[nodiscard]] virtual std::expected<boost::json::object, rpc::ClioError>
-    forwardToRippled(
+    forwardToXrpld(
         boost::json::object const& request,
-        std::optional<std::string> const& forwardToRippledClientIp,
+        std::optional<std::string> const& forwardToXrpldClientIp,
         std::string_view xUserValue,
         boost::asio::yield_context yield
     ) const = 0;
@@ -175,7 +175,7 @@ using SourceFactory = std::function<SourcePtr(
  * @param ioc The io_context to run on
  * @param subscriptions Subscription manager
  * @param validatedLedgers The network validated ledgers data structure
- * @param forwardingTimeout The timeout for forwarding to rippled
+ * @param forwardingTimeout The timeout for forwarding to xrpld
  * @param onConnect The hook to call on connect
  * @param onDisconnect The hook to call on disconnect
  * @param onLedgerClosed The hook to call on ledger closed. This is called when a ledger is closed

@@ -39,7 +39,7 @@ makeError(Status const& status);
 /**
  * @brief Generate JSON from a rpc::XrpldError.
  *
- * @param err The rippled error
+ * @param err The xrpld error
  * @param customError A custom error
  * @param customMessage A custom message
  * @return The JSON output
