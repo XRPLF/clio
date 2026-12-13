@@ -42,7 +42,9 @@ func Parse() (*Args, error) {
 	username := fs.String("username", "", "Database username")
 	password := fs.String("password", "", "Database password")
 
-	fs.Parse(os.Args[1:])
+	if err := fs.Parse(os.Args[1:]); err != nil {
+		return nil, err
+	}
 
 	if *serverMode && *exportMode != "" {
 		return nil, fmt.Errorf("invalid usage: --server and --export cannot be used at the same time")
