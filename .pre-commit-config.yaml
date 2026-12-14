@@ -33,12 +33,12 @@ repos:
 
   # Autoformat: YAML, JSON, Markdown, etc.
   - repo: https://github.com/rbubley/mirrors-prettier
-    rev: 331f33fa4dfbcbca7c3da3620c137fde0faab273 # frozen: v3.9.10
+    rev: c035d5c3fc2ce295b961030061d09de67d9203dc # frozen: v3.10.1
     hooks:
       - id: prettier
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: cbcdc463be5464e25e3e955a511599a67b9b987f # frozen: v0.50.0
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47 # frozen: v0.50.1
     hooks:
       - id: markdownlint-fix
         exclude: LICENSE.md
@@ -104,7 +104,7 @@ repos:
         files: \.(h|hpp)$
 
   - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: 98ad4ddb9c057de2f5b9e93e44e6db959807d68c # frozen: v23.1.3
+    rev: ce4bd7270237e95464b37d808b942f02785192c4 # frozen: v23.1.5
     hooks:
       - id: clang-format
         args: [--style=file]

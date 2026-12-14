@@ -112,6 +112,22 @@ addMPTokenIssuanceIDsFromTx(MPTokenIssuanceIDs& issuanceIDs, xrpl::STTx const& s
     }
 }
 
+MPTokenIssuanceIDs
+getMPTokenIssuanceIDsFromTx(xrpl::TxMeta const& txMeta, xrpl::STTx const& sttx)
+{
+    MPTokenIssuanceIDs issuanceIDs;
+
+    if (txMeta.getResultTER() == xrpl::tesSUCCESS) {
+        for (auto const& node : txMeta.getNodes()) {
+            if (auto const issuanceID = getMPTokenIssuanceIDFromNode(node); issuanceID.has_value())
+                issuanceIDs.insert(*issuanceID);
+        }
+    }
+
+    addMPTokenIssuanceIDsFromTx(issuanceIDs, sttx);
+    return issuanceIDs;
+}
+
 bool
 referencesMptIssuance(
     xrpl::TxMeta const& txMeta,

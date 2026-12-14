@@ -12,9 +12,9 @@ namespace util {
 xrpl::uint256
 sha256sum(std::string_view s)
 {
-    xrpl::sha256_hasher hasher;
+    xrpl::Sha256Hasher hasher;
     hasher(s.data(), s.size());
-    auto const hashData = static_cast<xrpl::sha256_hasher::result_type>(hasher);
+    auto const hashData = static_cast<xrpl::Sha256Hasher::result_type>(hasher);
     xrpl::uint256 sha256;
     std::memcpy(sha256.data(), hashData.data(), hashData.size());
     return sha256;
@@ -35,10 +35,10 @@ Sha256sum::update(void const* data, size_t size)
 xrpl::uint256
 Sha256sum::finalize() &&
 {
-    auto const hashData = static_cast<xrpl::sha256_hasher::result_type>(hasher_);
+    auto const hashData = static_cast<xrpl::Sha256Hasher::result_type>(hasher_);
     xrpl::uint256 result;
     std::memcpy(result.data(), hashData.data(), hashData.size());
-    hasher_ = xrpl::sha256_hasher{};
+    hasher_ = xrpl::Sha256Hasher{};
     return result;
 }
 

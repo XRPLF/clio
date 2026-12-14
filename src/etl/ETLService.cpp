@@ -397,8 +397,7 @@ ETLService::startMonitor(uint32_t seq)
 
     monitorDbStalledSubscription_ = monitor_->subscribeToDbStalled([this] {
         LOG(log_.warn()) << "ETLService received DbStalled signal from Monitor";
-        // Database stall detected - no writer has been active for 10 seconds
-        // This triggers the fallback mechanism and attempts to become the writer
+        // No ledger progress was observed; the current writer may be slow rather than absent.
         if (not state_->isStrictReadonly and not state_->isWriting)
             state_->writeCommandSignal(SystemState::WriteCommand::StartWriting);
         state_->isWriterDecidingFallback = true;

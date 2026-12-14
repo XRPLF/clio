@@ -12,6 +12,7 @@ on:
       - CMakeLists.txt
       - conanfile.py
       - conan.lock
+      - "conan/**"
       - "cmake/**"
       - "src/**"
       - "tests/**"
@@ -52,7 +53,7 @@ jobs:
     if: ${{ needs.determine-files.outputs.cpp_changed_files != '' || needs.determine-files.outputs.need_full_run == 'true' }}
     runs-on: heavy
     container:
-      image: ghcr.io/xrplf/xrpld/nix-ubuntu:sha-1f46f75
+      image: ghcr.io/xrplf/xrpld/nix-ubuntu:sha-b099b25
 
     permissions:
       contents: write
@@ -63,7 +64,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare runner
-        uses: XRPLF/actions/prepare-runner@e64d123560f12ba4b7077561c9dd52a1dec86d30
+        uses: XRPLF/actions/prepare-runner@ba4475f58ef1ee5432a99db6f1d79911bf32e703
         with:
           enable_ccache: false
 
@@ -210,7 +211,7 @@ jobs:
 
       - name: Create PR with fixes
         if: ${{ steps.files_changed.outcome != 'success' && github.event_name != 'pull_request' }}
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}

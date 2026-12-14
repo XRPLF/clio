@@ -354,7 +354,8 @@ TEST_F(ETLServiceTests, RunWithPopulatedDatabase)
     EXPECT_CALL(*backend_, hardFetchLedgerRange)
         .WillRepeatedly(testing::Return(data::LedgerRange{.minSequence = 1, .maxSequence = kSeq}));
     EXPECT_CALL(*monitorProvider_, make(testing::_, testing::_, testing::_, kSeq + 1, testing::_))
-        .WillOnce([this](auto, auto, auto, auto, auto) {
+        .WillOnce([this](auto, auto, auto, auto, auto dbStalledReportDelay) {
+            EXPECT_EQ(dbStalledReportDelay, std::chrono::seconds{30});
             EXPECT_FALSE(systemState_->etlStarted);
             return std::make_unique<testing::NiceMock<MockMonitor>>();
         });

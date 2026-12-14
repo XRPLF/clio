@@ -50,6 +50,21 @@ void
 addMPTokenIssuanceIDsFromTx(MPTokenIssuanceIDs& issuanceIDs, xrpl::STTx const& sttx);
 
 /**
+ * @brief Collect every MPTokenIssuanceID a transaction references.
+ *
+ * @note Scans the metadata's affected MPTokenIssuance/MPToken nodes (only if the transaction
+ * succeeded) and the transaction's own MPTokenIssuanceID/MPT issue fields (always), so failed
+ * transactions that carry an issuance reference are still found. Uses the same rules as
+ * referencesMptIssuance, but returns every match.
+ *
+ * @param txMeta Transaction metadata.
+ * @param sttx The transaction.
+ * @return The distinct referenced issuance IDs; empty if there are none.
+ */
+MPTokenIssuanceIDs
+getMPTokenIssuanceIDsFromTx(xrpl::TxMeta const& txMeta, xrpl::STTx const& sttx);
+
+/**
  * @brief Check whether a transaction references a specific MPT issuance.
  *
  * @note Scans the transaction's metadata for affected MPTokenIssuance/MPToken nodes, and the

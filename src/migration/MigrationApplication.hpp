@@ -22,10 +22,10 @@ struct MigrateSubCmd {
      * @brief Run a migration
      */
     struct Migration {
-        std::string migratorName;
+        std::string migratorName;  ///< Name of the migrator to run
     };
 
-    std::variant<Status, Migration> state;
+    std::variant<Status, Migration> state;  ///< The requested subcommand
 
     /**
      * @brief Helper function to create a status command
@@ -68,6 +68,20 @@ public:
      * @param command The command to run
      */
     MigratorApplication(util::config::ClioConfigDefinition const& config, MigrateSubCmd command);
+
+    /**
+     * @brief Construct a new MigratorApplication object with an already-built migration manager.
+     *
+     * This overload bypasses backend/manager creation from config and is primarily intended for
+     * tests that inject a mock manager.
+     *
+     * @param command The command to run
+     * @param migrationManager The migration manager to use
+     */
+    MigratorApplication(
+        MigrateSubCmd command,
+        std::shared_ptr<migration::MigrationManagerInterface> migrationManager
+    );
 
     /**
      * @brief Run the application

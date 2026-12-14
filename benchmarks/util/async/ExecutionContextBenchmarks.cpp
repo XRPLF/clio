@@ -1,5 +1,5 @@
-#include "etl/ETLHelpers.hpp"
 #include "util/Random.hpp"
+#include "util/ThreadSafeQueue.hpp"
 #include "util/async/AnyExecutionContext.hpp"
 #include "util/async/AnyOperation.hpp"
 #include "util/async/context/BasicExecutionContext.hpp"
@@ -20,8 +20,8 @@ using namespace util::async;
 
 class TestThread {
     std::vector<std::thread> threads_;
-    etl::ThreadSafeQueue<std::optional<uint64_t>> q_;
-    etl::ThreadSafeQueue<uint64_t> res_;
+    util::ThreadSafeQueue<std::optional<uint64_t>> q_;
+    util::ThreadSafeQueue<uint64_t> res_;
 
 public:
     TestThread(std::vector<uint64_t> const& data) : q_(data.size()), res_(data.size())
@@ -67,8 +67,8 @@ private:
 
 template <typename CtxType>
 class TestExecutionContextBatched {
-    etl::ThreadSafeQueue<std::optional<uint64_t>> q_;
-    etl::ThreadSafeQueue<uint64_t> res_;
+    util::ThreadSafeQueue<std::optional<uint64_t>> q_;
+    util::ThreadSafeQueue<uint64_t> res_;
     std::size_t batchSize_;
 
 public:
@@ -118,8 +118,8 @@ public:
 
 template <typename CtxType>
 class TestAnyExecutionContextBatched {
-    etl::ThreadSafeQueue<std::optional<uint64_t>> q_;
-    etl::ThreadSafeQueue<uint64_t> res_;
+    util::ThreadSafeQueue<std::optional<uint64_t>> q_;
+    util::ThreadSafeQueue<uint64_t> res_;
     std::size_t batchSize_;
 
 public:

@@ -6,6 +6,7 @@ target_sources(
         MigrationApplication.cpp
         impl/MigrationManagerFactory.cpp
         MigratorStatus.cpp
+        cassandra/MPTTransactionHistoryMigrator.cpp
         cassandra/impl/ObjectsAdapter.cpp
         cassandra/impl/TransactionsAdapter.cpp
 )

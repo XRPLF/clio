@@ -215,3 +215,50 @@ TEST(MPTIssuanceUtilsTest, GetAffectedMPTs_SkipsIncompleteNodes)
 
     EXPECT_TRUE(util::getAffectedMPTs(txMeta).empty());
 }
+
+TEST(MPTIssuanceUtilsTest, GetMPTokenIssuanceIDsFromTx_CollectsFromNodesAndTxFields)
+{
+    auto const issuanceFromNode =
+        xrpl::makeMptID(kIssuanceSeq + 1, getAccountIdWithString(kIssuer));
+    std::vector<xrpl::STObject> nodes;
+    nodes.push_back(util::createMPTokenNode(xrpl::sfCreatedNode, issuanceFromNode, kAccount));
+    auto const txMeta = createTxMeta(std::move(nodes));
+
+    EXPECT_EQ(
+        util::getMPTokenIssuanceIDsFromTx(txMeta, createMptIssuanceSetTx()),
+        util::MPTokenIssuanceIDs({defaultIssuanceID(), issuanceFromNode})
+    );
+}
+
+TEST(MPTIssuanceUtilsTest, GetMPTokenIssuanceIDsFromTx_DeduplicatesNodeAndTxField)
+{
+    std::vector<xrpl::STObject> nodes;
+    nodes.push_back(util::createMPTokenNode(xrpl::sfModifiedNode, defaultIssuanceID(), kAccount));
+    auto const txMeta = createTxMeta(std::move(nodes));
+
+    EXPECT_EQ(
+        util::getMPTokenIssuanceIDsFromTx(txMeta, createMptIssuanceSetTx()),
+        util::MPTokenIssuanceIDs({defaultIssuanceID()})
+    );
+}
+
+TEST(MPTIssuanceUtilsTest, GetMPTokenIssuanceIDsFromTx_FailedTxIgnoresNodesButKeepsTxFields)
+{
+    auto const issuanceFromNode =
+        xrpl::makeMptID(kIssuanceSeq + 1, getAccountIdWithString(kIssuer));
+    std::vector<xrpl::STObject> nodes;
+    nodes.push_back(util::createMPTokenNode(xrpl::sfCreatedNode, issuanceFromNode, kAccount));
+    auto const txMeta = createTxMeta(std::move(nodes), xrpl::tecINCOMPLETE);
+
+    EXPECT_EQ(
+        util::getMPTokenIssuanceIDsFromTx(txMeta, createMptIssuanceSetTx()),
+        util::MPTokenIssuanceIDs({defaultIssuanceID()})
+    );
+}
+
+TEST(MPTIssuanceUtilsTest, GetMPTokenIssuanceIDsFromTx_NoReferenceReturnsEmpty)
+{
+    auto const txMeta = createTxMeta({});
+
+    EXPECT_TRUE(util::getMPTokenIssuanceIDsFromTx(txMeta, createPaymentTx()).empty());
+}

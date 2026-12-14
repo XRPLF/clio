@@ -107,7 +107,7 @@ struct SystemState {
      * @brief Whether the cluster is using the fallback writer decision mechanism.
      *
      * The fallback mechanism is triggered when:
-     * - The database stalls for 10 seconds (detected by Monitor), indicating no active writer
+     * - The Monitor detects no ledger progress in the database within its stall timeout
      * - A write conflict is detected, indicating multiple nodes attempting to write simultaneously
      *
      * When fallback mode is active, the cluster stops using the cluster communication mechanism
