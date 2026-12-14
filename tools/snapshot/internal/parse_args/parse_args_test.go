@@ -72,6 +72,12 @@ func TestParse(t *testing.T) {
 			errMessage: "invalid usage: --server and --export cannot be used at the same time",
 		},
 		{
+			name:       "Unknown flag after valid range options",
+			args:       []string{"cmd", "--range", "--path=/range_data", "--unknown"},
+			expectErr:  true,
+			errMessage: "unknown flag: --unknown",
+		},
+		{
 			name:       "Show range without path",
 			args:       []string{"cmd", "--range"},
 			want:       nil,
