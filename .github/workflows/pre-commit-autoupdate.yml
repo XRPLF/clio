@@ -12,7 +12,7 @@ on:
 
 jobs:
   auto-update:
-    uses: XRPLF/actions/.github/workflows/pre-commit-autoupdate.yml@45a668bbddcd5f9ac3d6822d8e4460adc86eee73
+    uses: XRPLF/actions/.github/workflows/pre-commit-autoupdate.yml@98df7bac3bcbea342c2da67a179bec8861f20658
     with:
       sign_commit: true
       committer: "Clio CI <skuznetsov@ripple.com>"
