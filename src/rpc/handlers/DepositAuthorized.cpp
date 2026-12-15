@@ -101,10 +101,9 @@ DepositAuthorizedHandler::process(
         xrpl::uint256 hashKey;
         if (credentialsPresent) {
             auto const sortedAuthCreds = credentials::createAuthCredentials(authCreds);
-            ASSERT(
-                sortedAuthCreds.size() == authCreds.size(),
-                "should already be checked above that there is no duplicate"
-            );
+            if (sortedAuthCreds.size() != authCreds.size()) {
+                return Error{Status{XrpldError::RpcBadCredentials, "duplicates in credentials."}};
+            }
 
             hashKey = xrpl::keylet::depositPreauth(destinationAccountID, sortedAuthCreds).key;
         } else {
