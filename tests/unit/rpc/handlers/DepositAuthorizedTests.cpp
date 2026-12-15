@@ -862,7 +862,7 @@ TEST_F(RPCDepositAuthorizedTest, DuplicateCredentialsReturnsFalse)
 
 TEST_F(RPCDepositAuthorizedTest, CaseVariantDuplicateCredentialsReturnsFalse)
 {
-    auto ledgerHeader = createLedgerHeader(kLedgerHash, 30, 34);
+    auto const ledgerHeader = createLedgerHeader(kLedgerHash, 30, 34);
 
     EXPECT_CALL(*backend_, fetchLedgerByHash(xrpl::uint256{kLedgerHash}, _))
         .WillOnce(Return(ledgerHeader));
