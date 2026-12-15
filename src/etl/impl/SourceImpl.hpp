@@ -202,25 +202,23 @@ public:
     }
 
     /**
-     * @brief Forward a request to rippled.
+     * @brief Forward a request to xrpld.
      *
      * @param request The request to forward
-     * @param forwardToRippledClientIp IP of the client forwarding this request if known
+     * @param forwardToXrpldClientIp IP of the client forwarding this request if known
      * @param xUserValue Optional value of the X-User header
      * @param yield The coroutine context
      * @return Response or ClioError
      */
     [[nodiscard]] std::expected<boost::json::object, rpc::ClioError>
-    forwardToRippled(
+    forwardToXrpld(
         boost::json::object const& request,
-        std::optional<std::string> const& forwardToRippledClientIp,
+        std::optional<std::string> const& forwardToXrpldClientIp,
         std::string_view xUserValue,
         boost::asio::yield_context yield
     ) const final
     {
-        return forwardingSource_.forwardToRippled(
-            request, forwardToRippledClientIp, xUserValue, yield
-        );
+        return forwardingSource_.forwardToXrpld(request, forwardToXrpldClientIp, xUserValue, yield);
     }
 };
 

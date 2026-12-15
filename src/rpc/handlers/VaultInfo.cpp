@@ -123,8 +123,8 @@ VaultInfoHandler::process(VaultInfoHandler::Input const& input, Context const& c
     };
 
     // put issuance object into "shares" field of vault object
-    // follows same logic as rippled:
-    // https://github.com/XRPLF/rippled/pull/5224/files#diff-6cb544622c7942261f097d628f61f1c1fcf34a1bcfd954aedbada4238fc28f69R107
+    // follows same logic as xrpld:
+    // https://github.com/XRPLF/xrpld/pull/5224/files#diff-6cb544622c7942261f097d628f61f1c1fcf34a1bcfd954aedbada4238fc28f69R107
     Output response;
     response.vault = toBoostJson(vaultSle.getJson(xrpl::JsonOptions::Values::None));
     response.vault.as_object()[JS(shares)] =

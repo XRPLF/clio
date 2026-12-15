@@ -82,7 +82,7 @@ struct SystemState {
      * @brief Whether clio detected an amendment block.
      *
      * Being amendment blocked means that Clio was compiled with libxrpl that does not yet support
-     * some field that arrived from rippled and therefore can't extract the ledger diff. When this
+     * some field that arrived from xrpld and therefore can't extract the ledger diff. When this
      * happens, Clio can't proceed with ETL and should log this error and only handle RPC requests.
      */
     util::prometheus::Bool isAmendmentBlocked = PrometheusService::boolMetric(

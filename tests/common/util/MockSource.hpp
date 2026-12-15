@@ -50,10 +50,10 @@ struct MockSource : etl::SourceBase {
         (override)
     );
 
-    using ForwardToRippledReturnType = std::expected<boost::json::object, rpc::ClioError>;
+    using ForwardToXrpldReturnType = std::expected<boost::json::object, rpc::ClioError>;
     MOCK_METHOD(
-        ForwardToRippledReturnType,
-        forwardToRippled,
+        ForwardToXrpldReturnType,
+        forwardToXrpld,
         (boost::json::object const&,
          std::optional<std::string> const&,
          std::string_view,
@@ -133,14 +133,14 @@ public:
     }
 
     [[nodiscard]] std::expected<boost::json::object, rpc::ClioError>
-    forwardToRippled(
+    forwardToXrpld(
         boost::json::object const& request,
-        std::optional<std::string> const& forwardToRippledClientIp,
+        std::optional<std::string> const& forwardToXrpldClientIp,
         std::string_view xUserValue,
         boost::asio::yield_context yield
     ) const override
     {
-        return mock_->forwardToRippled(request, forwardToRippledClientIp, xUserValue, yield);
+        return mock_->forwardToXrpld(request, forwardToXrpldClientIp, xUserValue, yield);
     }
 };
 

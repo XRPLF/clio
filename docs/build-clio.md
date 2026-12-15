@@ -12,7 +12,7 @@
 - [**Optional**] [CCache](https://ccache.dev/): speeds up compilation if you are going to compile Clio often
 
 We use the Nix-based Docker image `ghcr.io/xrplf/xrpld/nix-ubuntu` to build `Clio`, see [Building Clio with Docker](#building-clio-with-docker).
-This image is produced by [xrpld](https://github.com/XRPLF/rippled) and ships the compilers and tools listed below.
+This image is produced by [xrpld](https://github.com/XRPLF/xrpld) and ships the compilers and tools listed below.
 
 The same environment is available locally as a [Nix](https://nixos.org/) dev shell, reused from `xrpld` through [`flake.nix`](../flake.nix):
 
@@ -23,7 +23,7 @@ nix develop .#clang  # or .#gcc, .#apple-clang
 
 The shell uses its own Conan home, `~/.conan2-nix`, and sets it up on entry.
 With [direnv](https://direnv.net/), run `direnv allow` once to enter the shell automatically, using the provided `.envrc`.
-See [xrpld's Nix guide](https://github.com/XRPLF/rippled/blob/develop/docs/build/nix.md) for more details.
+See [xrpld's Nix guide](https://github.com/XRPLF/xrpld/blob/develop/docs/build/nix.md) for more details.
 
 The following compiler version are guaranteed to work.
 Any compiler with lower version may not be able to build Clio:
@@ -193,23 +193,23 @@ cd clio
 
 Follow the same steps in the [Building Clio](#building-clio) section. You can use `--profile:all gcc` or `--profile:all clang` with the `conan install` command to choose the desired compiler.
 
-## Developing against `rippled` in standalone mode
+## Developing against `xrpld` in standalone mode
 
-If you wish to develop against a `rippled` instance running in standalone mode there are a few quirks of both Clio and `rippled` that you need to keep in mind. You must:
+If you wish to develop against an `xrpld` instance running in standalone mode there are a few quirks of both Clio and `xrpld` that you need to keep in mind. You must:
 
-1. Advance the `rippled` ledger to at least ledger 256.
+1. Advance the `xrpld` ledger to at least ledger 256.
 2. Wait 10 minutes before first starting Clio against this standalone node.
 
 ## Building with a Custom `libxrpl`
 
-Sometimes, during development, you need to build against a custom version of `libxrpl`. (For example, you may be developing compatibility for a proposed amendment that is not yet merged to the main `rippled` codebase.) To build Clio with compatibility for a custom fork or branch of `rippled`, follow these steps:
+Sometimes, during development, you need to build against a custom version of `libxrpl`. (For example, you may be developing compatibility for a proposed amendment that is not yet merged to the main `xrpld` codebase.) To build Clio with compatibility for a custom fork or branch of `xrpld`, follow these steps:
 
-1. First, pull/clone the appropriate `rippled` version and switch to the branch you want to build.
-   The following example uses a `2.5.0-rc1` tag of rippled in the main branch:
+1. First, pull/clone the appropriate `xrpld` version and switch to the branch you want to build.
+   The following example uses a `2.5.0-rc1` tag of xrpld in the main branch:
 
    ```sh
-   git clone https://github.com/XRPLF/rippled/
-   cd rippled
+   git clone https://github.com/XRPLF/xrpld/
+   cd xrpld
    git checkout 2.5.0-rc1
    ```
 
@@ -221,7 +221,7 @@ Sometimes, during development, you need to build against a custom version of `li
 
 3. Patch your local Clio build to use the right package.
 
-   Edit `conanfile.py` in the Clio repository root. Replace the `xrpl` requirement with the custom package version from the previous step. This must also include the current version number from your `rippled` branch. For example:
+   Edit `conanfile.py` in the Clio repository root. Replace the `xrpl` requirement with the custom package version from the previous step. This must also include the current version number from your `xrpld` branch. For example:
 
    ```py
    # ... (excerpt from conanfile.py)

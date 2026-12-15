@@ -915,7 +915,7 @@ std::optional<xrpl::Seed>
 parseRippleLibSeed(boost::json::value const& value)
 {
     // ripple-lib encodes seed used to generate an Ed25519 wallet in a
-    // non-standard way. While rippled never encode seeds that way, we
+    // non-standard way. While xrpld never encode seeds that way, we
     // try to detect such keys to avoid user confusion.
     if (!value.is_string())
         return {};
@@ -1737,9 +1737,9 @@ isAdminCmd(std::string const& method, boost::json::object const& request)
         auto const requestStr = boost::json::serialize(request);
         json::Value jv;
         json::Reader{}.parse(requestStr, jv);
-        // rippled considers string/non-zero int/non-empty array/ non-empty json as true.
-        // Use rippled's API asBool to get the same result.
-        // https://github.com/XRPLF/rippled/issues/5119
+        // xrpld considers string/non-zero int/non-empty array/ non-empty json as true.
+        // Use xrpld's API asBool to get the same result.
+        // https://github.com/XRPLF/xrpld/issues/5119
         auto const isFieldSet = [&jv](auto const field) {
             return jv.isMember(field) and jv[field].asBool();
         };

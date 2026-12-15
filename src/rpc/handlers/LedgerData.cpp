@@ -130,7 +130,7 @@ LedgerDataHandler::process(Input const& input, Context const& ctx) const
     for (auto const& [key, object] : results) {
         xrpl::STLedgerEntry const sle{xrpl::SerialIter{object.data(), object.size()}, key};
 
-        // note the filter is after limit is applied, same as rippled
+        // note the filter is after limit is applied, same as xrpld
         if (input.type == xrpl::LedgerEntryType::ltANY || sle.getType() == input.type) {
             if (input.binary) {
                 boost::json::object entry;

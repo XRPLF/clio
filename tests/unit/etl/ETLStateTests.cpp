@@ -17,7 +17,7 @@ struct ETLStateTest : public virtual ::testing::Test {
 
 TEST_F(ETLStateTest, Error)
 {
-    EXPECT_CALL(source, forwardToRippled)
+    EXPECT_CALL(source, forwardToXrpld)
         .WillOnce(Return(std::unexpected{rpc::ClioError::RpcForwardingInvalidResponse}));
     auto const state = etl::ETLState::fetchETLStateFromSource(source);
     EXPECT_FALSE(state);
@@ -34,7 +34,7 @@ TEST_F(ETLStateTest, NetworkIdValid)
             }
         })JSON"
     );
-    EXPECT_CALL(source, forwardToRippled).WillOnce(Return(json.as_object()));
+    EXPECT_CALL(source, forwardToXrpld).WillOnce(Return(json.as_object()));
     auto const state = etl::ETLState::fetchETLStateFromSource(source);
     ASSERT_TRUE(state.has_value());
     EXPECT_EQ(state->networkID, 12);  // NOLINT(bugprone-unchecked-optional-access)
@@ -51,7 +51,7 @@ TEST_F(ETLStateTest, NetworkIdInvalid)
             }
         })JSON"
     );
-    EXPECT_CALL(source, forwardToRippled).WillOnce(Return(json.as_object()));
+    EXPECT_CALL(source, forwardToXrpld).WillOnce(Return(json.as_object()));
     auto const state = etl::ETLState::fetchETLStateFromSource(source);
     ASSERT_TRUE(state.has_value());
     EXPECT_NE(state->networkID, 12);  // NOLINT(bugprone-unchecked-optional-access)
@@ -64,7 +64,7 @@ TEST_F(ETLStateTest, ResponseHasError)
             "error": "error"
         })JSON"
     );
-    EXPECT_CALL(source, forwardToRippled).WillOnce(Return(json.as_object()));
+    EXPECT_CALL(source, forwardToXrpld).WillOnce(Return(json.as_object()));
     auto const state = etl::ETLState::fetchETLStateFromSource(source);
     EXPECT_FALSE(state.has_value());
 }

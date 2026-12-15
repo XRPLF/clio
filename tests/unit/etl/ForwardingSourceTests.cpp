@@ -33,7 +33,7 @@ protected:
 TEST_F(ForwardingSourceTests, ConnectionFailed)
 {
     runSpawn([&](boost::asio::yield_context yield) {
-        auto result = forwardingSource_.forwardToRippled({}, {}, {}, yield);
+        auto result = forwardingSource_.forwardToXrpld({}, {}, {}, yield);
         ASSERT_FALSE(result);
         EXPECT_EQ(result.error(), rpc::ClioError::RpcForwardingConnectionError);
     });
@@ -71,7 +71,7 @@ TEST_F(ForwardingSourceOperationsTests, XUserHeader)
     });
 
     runSpawn([&](boost::asio::yield_context yield) {
-        auto result = forwardingSource_.forwardToRippled(
+        auto result = forwardingSource_.forwardToXrpld(
             boost::json::parse(message_).as_object(), {}, xUserValue, yield
         );
         ASSERT_FALSE(result);
@@ -87,7 +87,7 @@ TEST_F(ForwardingSourceOperationsTests, ReadFailed)
     });
 
     runSpawn([&](boost::asio::yield_context yield) {
-        auto result = forwardingSource_.forwardToRippled(
+        auto result = forwardingSource_.forwardToXrpld(
             boost::json::parse(message_).as_object(), {}, {}, yield
         );
         ASSERT_FALSE(result);
@@ -103,7 +103,7 @@ TEST_F(ForwardingSourceOperationsTests, ReadTimeout)
     });
 
     runSpawn([&](boost::asio::yield_context yield) {
-        auto result = forwardingSource_.forwardToRippled(
+        auto result = forwardingSource_.forwardToXrpld(
             boost::json::parse(message_).as_object(), {}, {}, yield
         );
         ASSERT_FALSE(result);
@@ -128,7 +128,7 @@ TEST_F(ForwardingSourceOperationsTests, ParseFailed)
     });
 
     runSpawn([&](boost::asio::yield_context yield) {
-        auto result = forwardingSource_.forwardToRippled(
+        auto result = forwardingSource_.forwardToXrpld(
             boost::json::parse(message_).as_object(), {}, {}, yield
         );
         ASSERT_FALSE(result);
@@ -154,7 +154,7 @@ TEST_F(ForwardingSourceOperationsTests, GotNotAnObject)
     });
 
     runSpawn([&](boost::asio::yield_context yield) {
-        auto result = forwardingSource_.forwardToRippled(
+        auto result = forwardingSource_.forwardToXrpld(
             boost::json::parse(message_).as_object(), {}, {}, yield
         );
         ASSERT_FALSE(result);
@@ -177,7 +177,7 @@ TEST_F(ForwardingSourceOperationsTests, Success)
     });
 
     runSpawn([&](boost::asio::yield_context yield) {
-        auto result = forwardingSource_.forwardToRippled(
+        auto result = forwardingSource_.forwardToXrpld(
             boost::json::parse(message_).as_object(), "some_ip", {}, yield
         );
         [&] { ASSERT_TRUE(result); }();

@@ -39,17 +39,17 @@ ForwardingSource::ForwardingSource(
 }
 
 std::expected<boost::json::object, rpc::ClioError>
-ForwardingSource::forwardToRippled(
+ForwardingSource::forwardToXrpld(
     boost::json::object const& request,
-    std::optional<std::string> const& forwardToRippledClientIp,
+    std::optional<std::string> const& forwardToXrpldClientIp,
     std::string_view xUserValue,
     boost::asio::yield_context yield
 ) const
 {
     auto connectionBuilder = connectionBuilder_;
-    if (forwardToRippledClientIp) {
+    if (forwardToXrpldClientIp) {
         connectionBuilder.addHeader(
-            {boost::beast::http::field::forwarded, fmt::format("for={}", *forwardToRippledClientIp)}
+            {boost::beast::http::field::forwarded, fmt::format("for={}", *forwardToXrpldClientIp)}
         );
     }
 
@@ -57,7 +57,7 @@ ForwardingSource::forwardToRippled(
 
     auto expectedConnection = connectionBuilder.connect(yield);
     if (not expectedConnection) {
-        LOG(log_.debug()) << "Couldn't connect to rippled to forward request.";
+        LOG(log_.debug()) << "Couldn't connect to xrpld to forward request.";
         return std::unexpected{rpc::ClioError::RpcForwardingConnectionError};
     }
     auto& connection = expectedConnection.value();
@@ -65,7 +65,7 @@ ForwardingSource::forwardToRippled(
     auto const writeError =
         connection->write(boost::json::serialize(request), yield, forwardingTimeout_);
     if (writeError) {
-        LOG(log_.debug()) << "Error sending request to rippled to forward request.";
+        LOG(log_.debug()) << "Error sending request to xrpld to forward request.";
         return std::unexpected{rpc::ClioError::RpcForwardingRequestError};
     }
 
@@ -73,10 +73,10 @@ ForwardingSource::forwardToRippled(
     if (not response) {
         if (auto errorCode = response.error().errorCode();
             errorCode.has_value() and errorCode->value() == boost::system::errc::timed_out) {
-            LOG(log_.debug()) << "Request to rippled timed out";
+            LOG(log_.debug()) << "Request to xrpld timed out";
             return std::unexpected{rpc::ClioError::RpcForwardingTimeout};
         }
-        LOG(log_.debug()) << "Error sending request to rippled to forward request.";
+        LOG(log_.debug()) << "Error sending request to xrpld to forward request.";
         return std::unexpected{rpc::ClioError::RpcForwardingRequestError};
     }
 
@@ -86,7 +86,7 @@ ForwardingSource::forwardToRippled(
         if (not parsedResponse.is_object())
             throw std::runtime_error("response is not an object");
     } catch (std::exception const& e) {
-        LOG(log_.debug()) << "Error parsing response from rippled: " << e.what()
+        LOG(log_.debug()) << "Error parsing response from xrpld: " << e.what()
                           << ". Response: " << *response;
         return std::unexpected{rpc::ClioError::RpcForwardingInvalidResponse};
     }

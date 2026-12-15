@@ -36,7 +36,7 @@ class DepositAuthorizedHandler
     std::shared_ptr<BackendInterface> const sharedPtrBackend_;
 
 public:
-    // Note: `ledger_current_index` is omitted because it only makes sense for rippled
+    // Note: `ledger_current_index` is omitted because it only makes sense for xrpld
     /**
      * @brief A struct to hold the output data of the command
      */

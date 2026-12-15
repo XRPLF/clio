@@ -170,7 +170,7 @@ tag_invoke(
     AccountMPTokensHandler::MPTokenResponse const& mptoken
 )
 {
-    // UInt64 amount fields must be serialized as base-10 strings (matching rippled's
+    // UInt64 amount fields must be serialized as base-10 strings (matching xrpld's
     // STUInt64::getJson) so that JSON parsers using IEEE-754 doubles do not silently lose
     // precision for values greater than 2^53.
     auto const uint64ToString = [](xrpl::SField const& field, std::uint64_t value) {

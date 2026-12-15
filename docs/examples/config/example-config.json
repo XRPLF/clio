@@ -37,7 +37,7 @@
   ],
   "forwarding": {
     "cache_timeout": 0.25, // in seconds, could be 0, which means no cache
-    "request_timeout": 10.0 // time for Clio to wait for rippled to reply on a forwarded request (default is 10 seconds)
+    "request_timeout": 10.0 // time for Clio to wait for xrpld to reply on a forwarded request (default is 10 seconds)
   },
   "rpc": {
     "cache_timeout": 0.5 // in seconds, could be 0, which means no cache for rpc
@@ -156,6 +156,6 @@
   "api_version": {
     "min": 1, // Minimum API version supported (could be 1 or 2)
     "max": 2, // Maximum API version supported (could be 1 or 2, but >= min)
-    "default": 1 // Clio behaves the same as rippled by default
+    "default": 1 // Clio behaves the same as xrpld by default
   }
 }

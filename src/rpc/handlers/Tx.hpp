@@ -196,7 +196,7 @@ public:
                 output.hash = txn.at(JS(hash)).as_string();
         }
 
-        // append ctid here to mimic rippled behavior
+        // append ctid here to mimic xrpld behavior
         auto const txnIdx = boost::json::value_to<uint64_t>(meta.at("TransactionIndex"));
         if (txnIdx <= 0xFFFFU && dbResponse->ledgerSequence < 0x0FFF'FFFFUL && currentNetId &&
             *currentNetId <= 0xFFFFU) {

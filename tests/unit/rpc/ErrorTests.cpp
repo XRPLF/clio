@@ -81,25 +81,25 @@ TEST(RPCErrorsTest, SuccessToJSON)
     check(makeError(status), "unknown", XrpldError::RpcSuccess, "An unknown error code.");
 }
 
-TEST(RPCErrorsTest, RippledErrorToJSON)
+TEST(RPCErrorsTest, XrpldErrorToJSON)
 {
     auto const status = Status{XrpldError::RpcInvalidParams};
     check(makeError(status), "invalidParams", XrpldError::RpcInvalidParams, "Invalid parameters.");
 }
 
-TEST(RPCErrorsTest, RippledErrorFromStringToJSON)
+TEST(RPCErrorsTest, XrpldErrorFromStringToJSON)
 {
     auto const j = makeError(Status{"veryCustomError"});
     EXPECT_EQ(boost::json::value_to<std::string>(j.at("error")), "veryCustomError");
 }
 
-TEST(RPCErrorsTest, RippledErrorToJSONCustomMessage)
+TEST(RPCErrorsTest, XrpldErrorToJSONCustomMessage)
 {
     auto const status = Status{XrpldError::RpcInvalidParams, "custom"};
     check(makeError(status), "invalidParams", XrpldError::RpcInvalidParams, "custom");
 }
 
-TEST(RPCErrorsTest, RippledErrorToJSONCustomStrCodeAndMessage)
+TEST(RPCErrorsTest, XrpldErrorToJSONCustomStrCodeAndMessage)
 {
     auto const status = Status{XrpldError::RpcInvalidParams, "customCode", "customMessage"};
     check(makeError(status), "customCode", XrpldError::RpcInvalidParams, "customMessage");
@@ -222,7 +222,7 @@ INSTANTIATE_TEST_SUITE_P(
             .expectedOutput = "Code: 0, Message: An unknown error code."
         },
         StatusStreamTestBundle{
-            .testName = "StatusWithRippledError",
+            .testName = "StatusWithXrpldError",
             .status = Status{XrpldError::RpcSuccess},
             .expectedOutput = "Code: 0, Message: An unknown error code."
         },
@@ -243,7 +243,7 @@ INSTANTIATE_TEST_SUITE_P(
             .expectedOutput = "Code: -1, Message: test message."
         },
         StatusStreamTestBundle{
-            .testName = "StatusWithRippledErrorAndMessage",
+            .testName = "StatusWithXrpldErrorAndMessage",
             .status = Status{XrpldError::RpcSuccess, "test message."},
             .expectedOutput = "Code: 0, Message: test message."
         },

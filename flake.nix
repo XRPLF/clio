@@ -8,7 +8,7 @@
     # A matching `conan/` also stops profile reinstalls when switching to an xrpld checkout.
     # Its nixpkgs is deliberately not overridden with `follows`:
     # that would change the toolchain and lose the match with CI.
-    xrpld.url = "github:XRPLF/rippled/3f571b94dbfa63c10ef3c5cfdfa310f33795c1ce";
+    xrpld.url = "github:XRPLF/xrpld/3f571b94dbfa63c10ef3c5cfdfa310f33795c1ce";
   };
 
   outputs =
