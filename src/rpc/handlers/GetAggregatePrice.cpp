@@ -160,7 +160,7 @@ GetAggregatePriceHandler::process(
 
     // trim is [1,25], we can thin out the first and last trim% of the data
     if (input.trim) {
-        auto const trimCount = timestampPricesBiMap.size() * (*input.trim) / 100;
+        auto const trimCount = static_cast<int>(timestampPricesBiMap.size() * (*input.trim) / 100);
 
         out.trimStats = getStats(
             itAdvance(timestampPricesBiMap.right.begin(), trimCount),

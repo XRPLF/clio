@@ -96,7 +96,7 @@ endif()
 # --------------------------------------------------------------------
 # SANITIZERS is injected by the Conan toolchain when a sanitizer build is
 # requested (see conan/profiles/sanitizers). The flags are applied to the
-# 'common' target in XrplSanitizers; this flag lets other modules know a
+# 'clio_options' target in Sanitizers.cmake; this flag lets other modules know a
 # sanitizer build is active without depending on that module.
 if(DEFINED SANITIZERS)
     set(SANITIZERS_ENABLED TRUE)

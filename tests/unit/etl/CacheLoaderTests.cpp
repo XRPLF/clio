@@ -62,7 +62,8 @@ getParseCacheConfig(boost::json::value val)
     return config;
 }
 
-constexpr auto kSeq = 30;
+// Above numCacheDiffs, so every diff the loader requests exists
+constexpr auto kSeq = 2000;
 
 struct CacheLoaderTest : util::prometheus::WithPrometheus, MockBackendTest {
     DiffProvider diffProvider;

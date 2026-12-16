@@ -147,8 +147,7 @@ struct LedgerCacheFileTestBase : ::testing::Test {
 
             data::LedgerCache::CacheEntry entry;
             entry.seq = static_cast<uint32_t>(1000 + i);
-            entry.blob.resize(blobSize);
-            std::memset(entry.blob.data(), static_cast<int>(i + 100), blobSize);
+            entry.blob.assign(blobSize, static_cast<unsigned char>(i + 100));
 
             data.map.emplace(key, std::move(entry));
         }
@@ -159,8 +158,7 @@ struct LedgerCacheFileTestBase : ::testing::Test {
 
             data::LedgerCache::CacheEntry entry;
             entry.seq = static_cast<uint32_t>(2000 + i);
-            entry.blob.resize(blobSize);
-            std::memset(entry.blob.data(), static_cast<int>(i + 250), blobSize);
+            entry.blob.assign(blobSize, static_cast<unsigned char>(i + 250));
 
             data.deleted.emplace(key, std::move(entry));
         }

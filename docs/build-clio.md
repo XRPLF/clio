@@ -159,16 +159,19 @@ To update a lockfile, run from the repository root: `./conan/lockfile/regenerate
 
 There are several CMake options you can use to customize the build:
 
-| CMake Option          | Default | CMake Target                                             | Description                           |
-| --------------------- | ------- | -------------------------------------------------------- | ------------------------------------- |
-| `-Dcoverage`          | OFF     | `clio_tests-ccov`                                        | Enables code coverage generation      |
-| `-Dtests`             | OFF     | `clio_tests`                                             | Enables unit tests                    |
-| `-Dintegration_tests` | OFF     | `clio_integration_tests`                                 | Enables integration tests             |
-| `-Dbenchmark`         | OFF     | `clio_benchmark`                                         | Enables benchmark executable          |
-| `-Ddocs`              | OFF     | `docs`                                                   | Enables API documentation generation  |
-| `-Dlint`              | OFF     | See [#clang-tidy](#using-clang-tidy-for-static-analysis) | Enables `clang-tidy` static analysis  |
-| `-Dsan`               | N/A     | N/A                                                      | Enables Sanitizer (asan, tsan, ubsan) |
-| `-Dpackage`           | OFF     | N/A                                                      | Creates a debian package              |
+| CMake Option          | Default | CMake Target                                             | Description                          |
+| --------------------- | ------- | -------------------------------------------------------- | ------------------------------------ |
+| `-Dcoverage`          | OFF     | `clio_tests-ccov`                                        | Enables code coverage generation     |
+| `-Dtests`             | OFF     | `clio_tests`                                             | Enables unit tests                   |
+| `-Dintegration_tests` | OFF     | `clio_integration_tests`                                 | Enables integration tests            |
+| `-Dbenchmark`         | OFF     | `clio_benchmark`                                         | Enables benchmark executable         |
+| `-Ddocs`              | OFF     | `docs`                                                   | Enables API documentation generation |
+| `-Dlint`              | OFF     | See [#clang-tidy](#using-clang-tidy-for-static-analysis) | Enables `clang-tidy` static analysis |
+| `-Dpackage`           | OFF     | N/A                                                      | Creates a debian package             |
+
+### Building with sanitizers
+
+To build Clio with `AddressSanitizer`, `ThreadSanitizer` or `UndefinedBehaviorSanitizer`, follow [xrpld's sanitizer guide](https://github.com/XRPLF/xrpld/blob/develop/docs/build/sanitizers.md). Clio's runtime options and suppressions are in [`sanitizers/suppressions`](../sanitizers/suppressions), and every executable has them compiled in.
 
 ### Generating API docs for Clio
 

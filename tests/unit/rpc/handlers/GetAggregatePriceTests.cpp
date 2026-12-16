@@ -1356,7 +1356,7 @@ TEST_F(RPCGetAggregatePriceHandlerTest, TimeThresholdIncludeOldest)
                     }}
                 ]
             }})JSON",
-            kTimestamp4 - kTimestamp1,
+            kTimestamp1 - kTimestamp4,
             kAccount,
             kDocumentID1,
             kAccount,

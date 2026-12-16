@@ -20,6 +20,7 @@ on:
       - conan.lock
       - "conan/**"
       - "cmake/**"
+      - "sanitizers/**"
       # We don't run sanitizers on code change, because it takes too long
       # - "src/**"
       # - "tests/**"

@@ -12,7 +12,7 @@ prettyPath(std::string_view filePath, size_t maxDepth)
 {
     ASSERT(maxDepth > 0, "maxDepth must be greater than 0");
     auto idx = filePath.size();
-    while (maxDepth-- > 0) {
+    for (; maxDepth > 0; --maxDepth) {
         idx = filePath.rfind('/', idx - 1);
         if (idx == std::string_view::npos || idx == 0)
             break;

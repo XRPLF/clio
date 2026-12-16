@@ -48,7 +48,9 @@ public:
             });
         };
 
-        rg::for_each(vs::iota(0u, numDiffs_), [&](auto i) { append(diffs, fetchDiff(i)); });
+        // Ledger sequences start at 1, so there are fewer than numDiffs_ ledgers up to a small seq
+        auto const numDiffs = std::min(numDiffs_, static_cast<size_t>(seq));
+        rg::for_each(vs::iota(0u, numDiffs), [&](auto i) { append(diffs, fetchDiff(i)); });
         rg::sort(diffs, [](auto const& a, auto const& b) {
             return a.key < b.key or (a.key == b.key and std::size(a.blob) < std::size(b.blob));
         });
