@@ -49,10 +49,8 @@ include(default)
 {% if enable_ubsan %}
     {% set _ = sanitizer_types.append("undefined") %}
     {% set _ = sanitizer_types.append("float-divide-by-zero") %}
-    {# Clang supports additional UB checks beyond the GCC baseline #}
-    {% if compiler == "clang" or compiler == "apple-clang" %}
-        {% set _ = sanitizer_types.append("unsigned-integer-overflow") %}
-    {% endif %}
+    {# With Clang, cmake/Sanitizers.cmake adds the unsigned-integer-overflow check for Clio only, #}
+    {# since it reports defined behavior, which the dependencies use by design. #}
 {% endif %}
 
 {# Frame pointer required for meaningful stack traces; -O1 for reasonable performance. #}

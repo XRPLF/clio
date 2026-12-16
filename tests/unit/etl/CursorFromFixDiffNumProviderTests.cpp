@@ -16,7 +16,8 @@ using namespace testing;
 
 namespace {
 
-constexpr auto kSeq = 30;
+// Above the largest number of diffs in the tests, so every requested diff exists
+constexpr auto kSeq = 2000;
 
 struct CursorProviderTest : util::prometheus::WithPrometheus, MockBackendTestNaggy {
     DiffProvider diffProvider;
@@ -62,6 +63,23 @@ TEST_F(CursorProviderTest, EmptyCursorIsHandledCorrectly)
     auto const cursors = provider.getCursors(kSeq);
 
     ASSERT_EQ(cursors.size(), 1);
+    EXPECT_EQ(cursors.front().start, kFirstKey);
+    EXPECT_EQ(cursors.back().end, kLastKey);
+}
+
+TEST_F(CursorProviderTest, FetchesOnlyExistingLedgersWhenSeqIsBelowNumDiffs)
+{
+    static constexpr auto kSmallSeq = 3u;
+    auto const diffs = diffProvider.getLatestDiff();
+    auto const provider = etl::impl::CursorFromFixDiffNumProvider{backend_, 32};
+
+    EXPECT_CALL(*backend_, fetchLedgerDiff(3, _)).WillOnce(Return(diffs));
+    EXPECT_CALL(*backend_, fetchLedgerDiff(2, _)).WillOnce(Return(diffs));
+    EXPECT_CALL(*backend_, fetchLedgerDiff(1, _)).WillOnce(Return(diffs));
+
+    auto const cursors = provider.getCursors(kSmallSeq);
+    ASSERT_EQ(cursors.size(), diffs.size() + 1);
+
     EXPECT_EQ(cursors.front().start, kFirstKey);
     EXPECT_EQ(cursors.back().end, kLastKey);
 }

@@ -17,6 +17,6 @@ TEST(MBToBytesTest, SimpleValues)
 TEST(MBToBytesTest, LimitValues)
 {
     auto const maxNum = std::numeric_limits<std::uint32_t>::max();
-    EXPECT_NE(mbToBytes(maxNum), maxNum * 1024 * 1024);
+    EXPECT_GT(mbToBytes(maxNum), maxNum);
     EXPECT_EQ(mbToBytes(maxNum), maxNum * 1024ul * 1024ul);
 }
