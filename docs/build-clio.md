@@ -157,22 +157,42 @@ To update a lockfile, run from the repository root: `./conan/lockfile/regenerate
 
 ### CMake options
 
-There are several CMake options you can use to customize the build:
+#### What to build
 
-| CMake Option          | Default | CMake Target                                             | Description                          |
-| --------------------- | ------- | -------------------------------------------------------- | ------------------------------------ |
-| `-Dcoverage`          | OFF     | `coverage_report`                                        | Enables code coverage generation     |
-| `-Dtests`             | OFF     | `clio_tests`                                             | Enables unit tests                   |
-| `-Dintegration_tests` | OFF     | `clio_integration_tests`                                 | Enables integration tests            |
-| `-Dbenchmark`         | OFF     | `clio_benchmark`                                         | Enables benchmark executable         |
-| `-Ddocs`              | OFF     | `docs`                                                   | Enables API documentation generation |
-| `-Dlint`              | OFF     | See [#clang-tidy](#using-clang-tidy-for-static-analysis) | Enables `clang-tidy` static analysis |
-| `-Dpackage`           | OFF     | N/A                                                      | Creates a debian package             |
+| Option              | Default | Target                   | Description                       |
+| ------------------- | ------- | ------------------------ | --------------------------------- |
+| `tests`             | OFF     | `clio_tests`             | Build the unit tests.             |
+| `integration_tests` | OFF     | `clio_integration_tests` | Build the integration tests.      |
+| `benchmark`         | OFF     | `clio_benchmark`         | Build the benchmarks.             |
+| `snapshot`          | OFF     | `build_clio_snapshot`    | Build the snapshot tool.          |
+| `docs`              | OFF     | `docs`                   | Add the API docs target.          |
+| `docs_only`         | OFF     | `docs`                   | Configure only the `docs` target. |
+| `package`           | OFF     | `package`                | Build the Debian package.         |
+
+#### Compiling and linking
+
+| Option     | Default | Description                             |
+| ---------- | ------- | --------------------------------------- |
+| `verbose`  | OFF     | Print the compiler and linker commands. |
+| `use_mold` | ON      | Use `mold` if available (Linux).        |
+| `use_lld`  | ON      | Use `lld` if available (Linux, Clang).  |
 
 Only the `Debug` and `Release` build types are supported, and `CMAKE_BUILD_TYPE` defaults to `Release`.
 
-On Linux, the first available of `mold` and `lld` (Clang only) is used as the linker, as allowed by the `use_mold` and `use_lld` options.
+On Linux, the first available enabled linker is used.
 `CMAKE_LINKER_TYPE` overrides the choice on any platform.
+
+#### Instrumentation and analysis
+
+| Option                | Default        | Description                                                                                |
+| --------------------- | -------------- | ------------------------------------------------------------------------------------------ |
+| `coverage`            | OFF            | Instrument the build and add the `coverage_report` target.                                 |
+| `coverage_format`     | `html-details` | Format of the coverage report: `html-details`, `html`, `xml`, `json`, `lcov` or `txt`.     |
+| `coverage_extra_args` |                | Extra `gcovr` arguments.                                                                   |
+| `lint`                | OFF            | Run `clang-tidy` while compiling, see [clang-tidy](#using-clang-tidy-for-static-analysis). |
+| `time_trace`          | OFF            | Write `-ftime-trace` compiler trace reports (Clang).                                       |
+
+#### Shared CMake modules
 
 The modules in [`cmake/shared`](../cmake/shared) are shared with [xrpld](https://github.com/XRPLF/xrpld/tree/develop/cmake/shared).
 Keep them identical to xrpld's copies: change them in xrpld first, then copy them here.
