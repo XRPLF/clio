@@ -45,6 +45,7 @@ class ClioConan(ConanFile):
         "bin/nix/default-loader-path.sh",
         "CMakeLists.txt",
         "cmake/*",
+        "package/*",
         "sanitizers/suppressions/*",
         "src/*",
     )

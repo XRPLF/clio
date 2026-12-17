@@ -4,6 +4,7 @@
 
 include_guard(GLOBAL)
 
+# Also the placeholder in package/clio.service.in.
 set(CLIO_INSTALL_DIR "/opt/clio")
 set(CMAKE_INSTALL_PREFIX
     "${CLIO_INSTALL_DIR}"
@@ -31,7 +32,7 @@ install(
 )
 
 configure_file(
-    "${PROJECT_SOURCE_DIR}/cmake/install/clio.service.in"
+    "${PROJECT_SOURCE_DIR}/package/clio.service.in"
     "${PROJECT_BINARY_DIR}/clio.service"
 )
 install(

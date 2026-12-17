@@ -19,8 +19,6 @@ target_sources(
 )
 
 find_package(GTest REQUIRED)
-enable_testing()
-include(GoogleTest)
 
 target_include_directories(clio_testing_common PUBLIC .)
 target_link_libraries(
