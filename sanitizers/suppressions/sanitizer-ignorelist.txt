@@ -1,0 +1,9 @@
+# Clang skips instrumenting the files listed here, so keep the list short. An
+# entry above the first section applies to every sanitizer. An entry below a
+# section header, such as [address], applies to that sanitizer only. An entry
+# reads <entity>:<glob>, and the glob must match the whole absolute path, so it
+# needs a leading `*`. See
+# https://clang.llvm.org/docs/SanitizerSpecialCaseList.html.
+#
+# cmake/shared/Sanitizers.cmake requires this file in Clang sanitizer builds,
+# even when it lists nothing.

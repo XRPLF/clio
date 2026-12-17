@@ -245,34 +245,3 @@ set_target_properties(
 )
 
 patch_nix_binary(clio_tests)
-
-# Generate `coverage_report` target if coverage is enabled
-if(coverage)
-    if(DEFINED CODE_COVERAGE_REPORT_FORMAT)
-        set(CODE_COVERAGE_FORMAT ${CODE_COVERAGE_REPORT_FORMAT})
-    else()
-        set(CODE_COVERAGE_FORMAT html-details)
-    endif()
-
-    if(DEFINED CODE_COVERAGE_TESTS_ARGS)
-        set(TESTS_ADDITIONAL_ARGS ${CODE_COVERAGE_TESTS_ARGS})
-        separate_arguments(TESTS_ADDITIONAL_ARGS)
-    else()
-        set(TESTS_ADDITIONAL_ARGS "")
-    endif()
-
-    set(GCOVR_ADDITIONAL_ARGS --exclude-throw-branches -s)
-
-    setup_target_for_coverage_gcovr(
-        NAME coverage_report
-        FORMAT ${CODE_COVERAGE_FORMAT}
-        EXECUTABLE clio_tests
-        EXECUTABLE_ARGS --gtest_brief=1 ${TESTS_ADDITIONAL_ARGS}
-        EXCLUDE
-            "tests"
-            "src/data/cassandra"
-            "src/data/CassandraBackend.hpp"
-            "src/data/BackendFactory.*"
-        DEPENDENCIES clio_tests
-    )
-endif()

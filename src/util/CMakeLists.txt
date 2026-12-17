@@ -45,7 +45,7 @@ target_sources(
 )
 
 # This must be above the target_link_libraries call otherwise backtrace doesn't work
-if(NOT SANITIZERS_ENABLED)
+if(NOT SANITIZERS)
     target_link_libraries(clio_util PUBLIC Boost::stacktrace_backtrace)
 endif()
 
