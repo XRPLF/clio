@@ -1,3 +1,5 @@
+include_guard(GLOBAL)
+
 find_package(Doxygen REQUIRED)
 
 # See Doxyfile for these settings:

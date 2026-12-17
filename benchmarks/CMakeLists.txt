@@ -14,7 +14,7 @@ target_sources(
         rpc/WorkQueueBenchmarks.cpp
 )
 
-include(deps/gbench)
+find_package(benchmark REQUIRED CONFIG)
 
 target_include_directories(clio_benchmark PRIVATE .)
 target_link_libraries(

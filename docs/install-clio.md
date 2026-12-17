@@ -32,4 +32,4 @@ Only tags are published. CPack builds the package in the `package` job of [`rele
 | `X.Y.Z-rcN` | `X.Y.Z~rcN`     | `rc`     |
 | `X.Y.Z-bN`  | `X.Y.Z~bN`      | `beta`   |
 
-[`cmake/pkg/deb.cmake`](../cmake/pkg/deb.cmake) converts the `-` to `~`, which Debian sorts below everything, so `X.Y.Z~rc1` ranks below the `X.Y.Z` it precedes.
+[`cmake/Packaging.cmake`](../cmake/Packaging.cmake) converts the `-` to `~`, which Debian sorts below everything, so `X.Y.Z~rc1` ranks below the `X.Y.Z` it precedes.
