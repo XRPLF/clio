@@ -1,4 +1,37 @@
+#[===================================================================[
+   Compiler settings.
+
+   The settings meant only for Clio's own code live in 'clio_options'.
+   The ones set with add_link_options and CMAKE_* variables apply to every target created afterwards.
+#]===================================================================]
+
+include_guard(GLOBAL)
 include(CompilationEnv)
+include(Options)
+include(Coverage)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
+# Nothing imports C++ modules, so don't scan the sources for them.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
+# Settings for Clio's own code only.
+add_library(clio_options INTERFACE)
+target_compile_features(clio_options INTERFACE cxx_std_23)
+target_include_directories(clio_options INTERFACE "${PROJECT_SOURCE_DIR}/src")
+
+if(is_linux)
+    # Note: -static-libstdc++ can statically link both libstdc++ and libc++
+    target_link_libraries(clio_options INTERFACE -static-libstdc++)
+endif()
+
+# On aarch64, libatomic is required for atomic operations. It is not needed on x86_64.
+# Linking it statically on Linux
+if(is_arm64 AND is_linux)
+    target_link_options(
+        clio_options
+        INTERFACE -Wl,--push-state -Wl,-Bstatic -latomic -Wl,--pop-state
+    )
+endif()
 
 set(COMPILER_FLAGS
     -pedantic
@@ -73,14 +106,7 @@ endif()
 # the flags description
 
 if(time_trace)
-    if(is_any_clang)
-        list(APPEND COMPILER_FLAGS -ftime-trace)
-    else()
-        message(
-            FATAL_ERROR
-            "Clang or AppleClang is required to use `-ftime-trace`"
-        )
-    endif()
+    list(APPEND COMPILER_FLAGS -ftime-trace)
 endif()
 
 target_compile_options(clio_options INTERFACE ${COMPILER_FLAGS})
@@ -105,3 +131,5 @@ if(
     string(STRIP "${CMAKE_CXX_FLAGS}" CMAKE_CXX_FLAGS)
     add_link_options($<$<LINK_LANGUAGE:CXX>:-stdlib=libstdc++>)
 endif()
+
+target_enable_coverage(clio_options INTERFACE)

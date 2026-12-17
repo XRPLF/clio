@@ -2,41 +2,9 @@ cmake_minimum_required(VERSION 4.0)
 
 project(
     clio
-    VERSION ${CLIO_VERSION}
     HOMEPAGE_URL "https://github.com/XRPLF/clio"
     DESCRIPTION "An XRP Ledger API Server"
 )
-
-# =========================== Options ====================================== #
-option(verbose "Verbose build" FALSE)
-option(tests "Build unit tests" FALSE)
-option(integration_tests "Build integration tests" FALSE)
-option(benchmark "Build benchmarks" FALSE)
-option(docs "Generate doxygen docs" FALSE)
-option(
-    coverage
-    "Instrument the build and add the 'coverage_report' target"
-    FALSE
-)
-set(coverage_format
-    "html-details"
-    CACHE STRING
-    "Format of the coverage report: html-details, html, xml, json, lcov or txt"
-)
-set(coverage_extra_args "" CACHE STRING "Additional arguments for gcovr")
-option(package "Create distribution packages" FALSE)
-option(lint "Run clang-tidy checks during compilation" FALSE)
-option(snapshot "Build snapshot tool" FALSE)
-option(
-    time_trace
-    "Build using -ftime-trace to create compiler trace reports"
-    FALSE
-)
-
-# ========================================================================== #
-set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
-# Nothing imports C++ modules, so don't scan the sources for them.
-set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # Prepended, so that a parent project's modules cannot shadow ours.
 list(
@@ -45,54 +13,17 @@ list(
     "${PROJECT_SOURCE_DIR}/cmake/shared"
 )
 
-# Include required modules
-include(CompilationEnv)
+include(Options)
 include(Coverage)
 include(Ccache)
-include(CheckCXXCompilerFlag)
 include(ClangTidy)
+include(Settings)
 include(Linker)
-
-add_library(clio_options INTERFACE)
-target_compile_features(clio_options INTERFACE cxx_std_23)
-target_include_directories(clio_options INTERFACE ${CMAKE_SOURCE_DIR}/src)
-
-if(is_linux)
-    # Note: -static-libstdc++ can statically link both libstdc++ and libc++
-    target_link_libraries(clio_options INTERFACE -static-libstdc++)
-endif()
-
-# On aarch64, libatomic is required for atomic operations. It is not needed on x86_64.
-# Linking it statically on Linux
-if(is_arm64 AND is_linux)
-    target_link_options(
-        clio_options
-        INTERFACE -Wl,--push-state -Wl,-Bstatic -latomic -Wl,--pop-state
-    )
-endif()
-
-# Apply sanitizer instrumentation if requested.
 include(Sanitizers)
 
-if(verbose)
-    set(CMAKE_VERBOSE_MAKEFILE TRUE)
-endif()
-
-# Clio tweaks and checks
-include(CheckCompiler)
-include(Settings)
+include(Dependencies)
 include(PatchNixBinary)
-
-# Clio deps
-include(deps/Boost)
-include(deps/cassandra)
-include(deps/libbacktrace)
-include(deps/libfmt)
-include(deps/libxrpl)
-include(deps/OpenSSL)
-include(deps/rpcspec)
-include(deps/spdlog)
-include(deps/Threads)
+include(Version)
 
 add_subdirectory(src)
 add_subdirectory(tests)
@@ -106,9 +37,9 @@ if(docs)
     add_subdirectory(docs)
 endif()
 
-include(install/install)
+include(Install)
 if(package)
-    include(ClioPackage)
+    include(Packaging)
 endif()
 
 if(snapshot)
