@@ -159,19 +159,27 @@ To update a lockfile, run from the repository root: `./conan/lockfile/regenerate
 
 There are several CMake options you can use to customize the build:
 
-| CMake Option          | Default | CMake Target                                             | Description                          |
-| --------------------- | ------- | -------------------------------------------------------- | ------------------------------------ |
-| `-Dcoverage`          | OFF     | `coverage_report`                                        | Enables code coverage generation     |
-| `-Dtests`             | OFF     | `clio_tests`                                             | Enables unit tests                   |
-| `-Dintegration_tests` | OFF     | `clio_integration_tests`                                 | Enables integration tests            |
-| `-Dbenchmark`         | OFF     | `clio_benchmark`                                         | Enables benchmark executable         |
-| `-Ddocs`              | OFF     | `docs`                                                   | Enables API documentation generation |
-| `-Dlint`              | OFF     | See [#clang-tidy](#using-clang-tidy-for-static-analysis) | Enables `clang-tidy` static analysis |
-| `-Dpackage`           | OFF     | N/A                                                      | Creates a debian package             |
+| CMake Option            | Default        | CMake Target                                             | Description                                                                           |
+| ----------------------- | -------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `-Dcoverage`            | OFF            | `coverage_report`                                        | Enables code coverage generation                                                      |
+| `-Dtests`               | OFF            | `clio_tests`                                             | Enables unit tests                                                                    |
+| `-Dintegration_tests`   | OFF            | `clio_integration_tests`                                 | Enables integration tests                                                             |
+| `-Dbenchmark`           | OFF            | `clio_benchmark`                                         | Enables benchmark executable                                                          |
+| `-Ddocs`                | OFF            | `docs`                                                   | Enables API documentation generation                                                  |
+| `-Dlint`                | OFF            | See [#clang-tidy](#using-clang-tidy-for-static-analysis) | Enables `clang-tidy` static analysis                                                  |
+| `-Dpackage`             | OFF            | N/A                                                      | Creates a debian package                                                              |
+| `-Ddocs_only`           | OFF            | `docs`                                                   | Configures only the `docs` target, without the dependencies                           |
+| `-Dcoverage_format`     | `html-details` | N/A                                                      | Format of the coverage report: `html-details`, `html`, `xml`, `json`, `lcov` or `txt` |
+| `-Dcoverage_extra_args` |                | N/A                                                      | Additional arguments for `gcovr`                                                      |
+| `-Dsnapshot`            | OFF            | `build_clio_snapshot`                                    | Builds the snapshot tool                                                              |
+| `-Dtime_trace`          | OFF            | N/A                                                      | Writes `-ftime-trace` compiler trace reports (Clang only)                             |
+| `-Dverbose`             | OFF            | N/A                                                      | Prints the full compiler and linker commands                                          |
+| `-Duse_mold`            | ON             | N/A                                                      | Uses the `mold` linker if available (Linux only)                                      |
+| `-Duse_lld`             | ON             | N/A                                                      | Uses the `lld` linker if available (Linux with Clang only)                            |
 
 Only the `Debug` and `Release` build types are supported, and `CMAKE_BUILD_TYPE` defaults to `Release`.
 
-On Linux, the first available of `mold` and `lld` (Clang only) is used as the linker, as allowed by the `use_mold` and `use_lld` options.
+On Linux, the first available enabled linker is used.
 `CMAKE_LINKER_TYPE` overrides the choice on any platform.
 
 The modules in [`cmake/shared`](../cmake/shared) are shared with [xrpld](https://github.com/XRPLF/xrpld/tree/develop/cmake/shared).
