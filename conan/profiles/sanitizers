@@ -49,7 +49,7 @@ include(default)
 {% if enable_ubsan %}
     {% set _ = sanitizer_types.append("undefined") %}
     {% set _ = sanitizer_types.append("float-divide-by-zero") %}
-    {# With Clang, cmake/Sanitizers.cmake adds the unsigned-integer-overflow check for Clio only, #}
+    {# With Clang, cmake/shared/Sanitizers.cmake adds the unsigned-integer-overflow check for Clio only, #}
     {# since it reports defined behavior, which the dependencies use by design. #}
 {% endif %}
 
