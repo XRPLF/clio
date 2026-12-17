@@ -2,8 +2,11 @@
 #include "etl/impl/AmendmentBlockHandler.hpp"
 #include "etl/impl/Monitor.hpp"
 #include "util/MockBackendTestFixture.hpp"
+#include "util/MockExecutionContext.hpp"
 #include "util/MockNetworkValidatedLedgers.hpp"
+#include "util/MockOperation.hpp"
 #include "util/MockPrometheus.hpp"
+#include "util/MockStrand.hpp"
 #include "util/async/context/BasicExecutionContext.hpp"
 
 #include <boost/signals2/connection.hpp>
@@ -13,6 +16,7 @@
 #include <chrono>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <semaphore>
 
@@ -153,4 +157,85 @@ TEST_F(MonitorTests, DbStalledChannelTriggeredWhenTimeoutExceeded)
     auto const subscription = monitor_.subscribeToDbStalled(dbStalledMock_.AsStdFunction());
     monitor_.run(std::chrono::nanoseconds{100});
     unblock.acquire();
+}
+
+struct MonitorWriteConflictTests : util::prometheus::WithPrometheus, MockBackendTest {
+protected:
+    MockExecutionContext ctx_;
+    MockStrand strand_;
+    MockRepeatingOperation<MockStrand::Any> timer_;
+    std::function<void()> poll_;
+    StrictMockNetworkValidatedLedgersPtr ledgers_;
+    testing::StrictMock<testing::MockFunction<void(uint32_t)>> actionMock_;
+    std::unique_ptr<Monitor> monitor_;
+    boost::signals2::scoped_connection subscription_;
+
+    MonitorWriteConflictTests()
+    {
+        // Capture the monitor's repeated task so that a test can run one complete poll at a time
+        EXPECT_CALL(ctx_, makeStrand()).WillOnce(testing::ReturnRef(strand_));
+        EXPECT_CALL(strand_, executeRepeatedly(testing::_, testing::_))
+            .WillOnce(testing::DoAll(testing::SaveArg<1>(&poll_), testing::ReturnRef(timer_)));
+        EXPECT_CALL(timer_, requestStop());
+        EXPECT_CALL(*ledgers_, subscribe(testing::_));
+
+        monitor_ =
+            std::make_unique<Monitor>(ctx_, backend_, ledgers_, kStartSeq, kNoNewLedgerReportDelay);
+        subscription_ = monitor_->subscribeToNewSequence(actionMock_.AsStdFunction());
+        monitor_->run(std::chrono::seconds{1});
+    }
+};
+
+TEST_F(MonitorWriteConflictTests, OlderConflictDoesNotUndoForwardSkip)
+{
+    constexpr uint32_t kConflictSeq = 456u;
+    LedgerRange const range(kStartSeq, kConflictSeq + 1);
+
+    EXPECT_CALL(*backend_, hardFetchLedgerRange(testing::_)).WillOnce(testing::Return(range));
+    EXPECT_CALL(actionMock_, Call(kConflictSeq + 1));
+
+    monitor_->notifyWriteConflict(kConflictSeq);
+    monitor_->notifyWriteConflict(kStartSeq);
+    poll_();
+}
+
+TEST_F(MonitorWriteConflictTests, LateConflictDoesNotReplayNotifiedLedgers)
+{
+    LedgerRange const range(kStartSeq, kStartSeq + 2);
+    LedgerRange const rangeWithNextLedger(kStartSeq, kStartSeq + 3);
+
+    EXPECT_CALL(*backend_, hardFetchLedgerRange(testing::_))
+        .WillOnce(testing::Return(range))
+        .WillOnce(testing::Return(range))
+        .WillOnce(testing::Return(rangeWithNextLedger));
+
+    testing::InSequence const inOrder;
+    EXPECT_CALL(actionMock_, Call(kStartSeq));
+    EXPECT_CALL(actionMock_, Call(kStartSeq + 1));
+    EXPECT_CALL(actionMock_, Call(kStartSeq + 2));
+    EXPECT_CALL(actionMock_, Call(kStartSeq + 3));
+
+    poll_();
+    monitor_->notifyWriteConflict(kStartSeq);
+    poll_();  // the database has not moved, so nothing may be notified again
+    poll_();
+}
+
+TEST_F(MonitorWriteConflictTests, StaleConflictDuringNotificationDoesNotReplayLedgers)
+{
+    LedgerRange const range(kStartSeq, kStartSeq + 2);
+
+    EXPECT_CALL(*backend_, hardFetchLedgerRange(testing::_))
+        .Times(2)
+        .WillRepeatedly(testing::Return(range));
+
+    testing::InSequence const inOrder;
+    EXPECT_CALL(actionMock_, Call(kStartSeq));
+    EXPECT_CALL(actionMock_, Call(kStartSeq + 1)).WillOnce([this] {
+        monitor_->notifyWriteConflict(kStartSeq);
+    });
+    EXPECT_CALL(actionMock_, Call(kStartSeq + 2));
+
+    poll_();
+    poll_();
 }
