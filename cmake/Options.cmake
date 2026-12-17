@@ -1,3 +1,4 @@
+# cspell:words multiconfig
 #[===================================================================[
    Options and sanity checks.
 #]===================================================================]
@@ -10,6 +11,7 @@ option(tests "Build unit tests" FALSE)
 option(integration_tests "Build integration tests" FALSE)
 option(benchmark "Build benchmarks" FALSE)
 option(docs "Generate doxygen docs" FALSE)
+option(docs_only "Configure only the 'docs' target" FALSE)
 option(
     coverage
     "Instrument the build and add the 'coverage_report' target"
@@ -32,6 +34,24 @@ option(
 
 if(verbose)
     set(CMAKE_VERBOSE_MAKEFILE TRUE)
+endif()
+
+get_property(is_multiconfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+
+# Only Debug and Release are supported.
+if(is_multiconfig)
+    set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
+else()
+    unset(CMAKE_CONFIGURATION_TYPES CACHE)
+    if(NOT CMAKE_BUILD_TYPE)
+        message(STATUS "CMAKE_BUILD_TYPE not set, defaulting to Release")
+        set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+    elseif(NOT CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$")
+        message(
+            FATAL_ERROR
+            "Unsupported CMAKE_BUILD_TYPE '${CMAKE_BUILD_TYPE}', use Debug or Release"
+        )
+    endif()
 endif()
 
 if(is_llvm_clang)
@@ -57,8 +77,6 @@ if(coverage)
     if(NOT tests)
         message(FATAL_ERROR "coverage=ON requires tests=ON")
     endif()
-
-    get_property(is_multiconfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
     if(NOT is_multiconfig AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
         message(
             WARNING

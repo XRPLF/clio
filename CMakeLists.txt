@@ -21,29 +21,31 @@ include(Settings)
 include(Linker)
 include(Sanitizers)
 
+include(Docs)
+if(docs_only)
+    return()
+endif()
+
 include(Dependencies)
 include(PatchNixBinary)
 include(Version)
 
+if(tests)
+    enable_testing()
+endif()
+
 add_subdirectory(src)
 add_subdirectory(tests)
-
 if(benchmark)
     add_subdirectory(benchmarks)
 endif()
-
-# Generate `docs` target for doxygen documentation if enabled Note: use `make docs` to generate the documentation
-if(docs)
-    add_subdirectory(docs)
+if(snapshot)
+    add_subdirectory(tools/snapshot)
 endif()
 
 include(Install)
 if(package)
     include(Packaging)
-endif()
-
-if(snapshot)
-    add_subdirectory(tools/snapshot)
 endif()
 
 separate_arguments(extra_args NATIVE_COMMAND "${coverage_extra_args}")
