@@ -11,6 +11,7 @@ include(Options)
 include(Coverage)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
+set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
 # Nothing imports C++ modules, so don't scan the sources for them.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
@@ -39,7 +40,6 @@ set(compiler_flags
     -Wall
     -Wcast-align
     -Wdouble-promotion
-    -Werror
     -Wextra
     -Wformat=2
     -Wimplicit-fallthrough
