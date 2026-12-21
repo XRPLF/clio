@@ -7,7 +7,7 @@
 
 - [Python 3.7](https://www.python.org/downloads/)
 - [Conan 2.20.1](https://conan.io/downloads.html)
-- [CMake 3.20](https://cmake.org/download/)
+- [CMake 4.0](https://cmake.org/download/)
 - [**Optional**] [GCovr](https://gcc.gnu.org/onlinedocs/gcc/Gcov.html): needed for code coverage generation
 - [**Optional**] [CCache](https://ccache.dev/): speeds up compilation if you are going to compile Clio often
 
@@ -161,13 +161,19 @@ There are several CMake options you can use to customize the build:
 
 | CMake Option          | Default | CMake Target                                             | Description                          |
 | --------------------- | ------- | -------------------------------------------------------- | ------------------------------------ |
-| `-Dcoverage`          | OFF     | `clio_tests-ccov`                                        | Enables code coverage generation     |
+| `-Dcoverage`          | OFF     | `coverage_report`                                        | Enables code coverage generation     |
 | `-Dtests`             | OFF     | `clio_tests`                                             | Enables unit tests                   |
 | `-Dintegration_tests` | OFF     | `clio_integration_tests`                                 | Enables integration tests            |
 | `-Dbenchmark`         | OFF     | `clio_benchmark`                                         | Enables benchmark executable         |
 | `-Ddocs`              | OFF     | `docs`                                                   | Enables API documentation generation |
 | `-Dlint`              | OFF     | See [#clang-tidy](#using-clang-tidy-for-static-analysis) | Enables `clang-tidy` static analysis |
 | `-Dpackage`           | OFF     | N/A                                                      | Creates a debian package             |
+
+On Linux, the first available of `mold` and `lld` (Clang only) is used as the linker, as allowed by the `use_mold` and `use_lld` options.
+`CMAKE_LINKER_TYPE` overrides the choice on any platform.
+
+The modules in [`cmake/shared`](../cmake/shared) are shared with [xrpld](https://github.com/XRPLF/xrpld/tree/develop/cmake/shared).
+Keep them identical to xrpld's copies: change them in xrpld first, then copy them here.
 
 ### Building with sanitizers
 
