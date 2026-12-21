@@ -17,7 +17,7 @@ set(CPACK_PACKAGING_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 
 include(GNUInstallDirs)
 
-install(TARGETS clio_server DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(TARGETS clio_server)
 
 file(
     READ "${PROJECT_SOURCE_DIR}/docs/examples/config/example-config.json"
@@ -27,7 +27,7 @@ string(REGEX REPLACE "./clio_log" "/var/log/clio/" config "${config}")
 file(WRITE "${PROJECT_BINARY_DIR}/install-config.json" "${config}")
 install(
     FILES "${PROJECT_BINARY_DIR}/install-config.json"
-    DESTINATION etc
+    TYPE SYSCONF
     RENAME config.json
 )
 
