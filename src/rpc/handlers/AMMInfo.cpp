@@ -42,9 +42,7 @@ toIso8601(xrpl::NetClock::time_point tp)
 
     return date::format(
         "%Y-%Om-%dT%H:%M:%OS%z",
-        date::sys_time<system_clock::duration>(
-            system_clock::time_point{tp.time_since_epoch() + kRippleEpochOffset}
-        )
+        system_clock::time_point{tp.time_since_epoch() + kRippleEpochOffset}
     );
 };
 

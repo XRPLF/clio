@@ -12,7 +12,7 @@ set(Boost_USE_STATIC_RUNTIME ON)
 
 find_package(
     Boost
-    1.82
+    1.91
     REQUIRED
     CONFIG
     COMPONENTS program_options system log log_setup

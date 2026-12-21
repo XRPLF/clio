@@ -15,7 +15,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstdint>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -50,9 +49,7 @@ protected:
         },
         {
             "database.cassandra.threads",
-            ConfigValue{ConfigType::Integer}.defaultValue(
-                static_cast<uint32_t>(std::thread::hardware_concurrency())
-            ),
+            ConfigValue{ConfigType::Integer}.defaultValue(std::thread::hardware_concurrency()),
         },
         {
             "database.cassandra.core_connections_per_host",

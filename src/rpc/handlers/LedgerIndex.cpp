@@ -61,9 +61,7 @@ LedgerIndexHandler::process(LedgerIndexHandler::Input const& input, Context cons
         });
 
     if (greaterEqLedgerIter != view.end()) {
-        return fillOutputByIndex(
-            std::max(static_cast<std::uint32_t>(*greaterEqLedgerIter) - 1, minIndex)
-        );
+        return fillOutputByIndex(std::max(*greaterEqLedgerIter - 1, minIndex));
     }
 
     return fillOutputByIndex(maxIndex);
