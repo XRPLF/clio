@@ -18,7 +18,9 @@ target_sources(
         util/TestWsServer.cpp
 )
 
-include(deps/gtest)
+find_package(GTest REQUIRED)
+enable_testing()
+include(GoogleTest)
 
 target_include_directories(clio_testing_common PUBLIC .)
 target_link_libraries(

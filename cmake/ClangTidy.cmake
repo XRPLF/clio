@@ -1,3 +1,6 @@
+include_guard(GLOBAL)
+include(Options)
+
 if(lint)
     # Find clang-tidy binary
     if(DEFINED ENV{CLIO_CLANG_TIDY_BIN})
