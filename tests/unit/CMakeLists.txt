@@ -234,7 +234,7 @@ target_sources(
 )
 
 # See https://github.com/google/googletest/issues/3475
-gtest_discover_tests(clio_tests DISCOVERY_TIMEOUT 90)
+gtest_discover_tests(clio_tests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 90)
 
 target_include_directories(clio_tests PRIVATE .)
 target_link_libraries(
