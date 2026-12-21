@@ -84,6 +84,7 @@ jobs:
           name: clio_tests_check_libxrpl
 
       - name: Run clio_tests
+        timeout-minutes: 10
         run: |
           chmod +x ./clio_tests
           ./clio_tests
