@@ -24,6 +24,7 @@ on:
       - "src/**"
       - "tests/**"
       - "benchmarks/**"
+      - "package/**"
 
       - docs/config-description.md
   workflow_dispatch:

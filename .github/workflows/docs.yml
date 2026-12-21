@@ -51,7 +51,7 @@ jobs:
 
       - name: Configure CMake
         working-directory: build_docs
-        run: cmake ../docs
+        run: cmake -Ddocs_only=ON ..
 
       - name: Build
         working-directory: build_docs
@@ -64,7 +64,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: build_docs/html
+          path: build_docs/docs/html
           name: docs-develop
 
   deploy:

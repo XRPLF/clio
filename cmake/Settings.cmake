@@ -21,7 +21,7 @@ target_include_directories(clio_options INTERFACE "${PROJECT_SOURCE_DIR}/src")
 
 if(is_linux)
     # Note: -static-libstdc++ can statically link both libstdc++ and libc++
-    target_link_libraries(clio_options INTERFACE -static-libstdc++)
+    target_link_options(clio_options INTERFACE -static-libstdc++)
 endif()
 
 # On aarch64, libatomic is required for atomic operations. It is not needed on x86_64.
@@ -33,7 +33,8 @@ if(is_arm64 AND is_linux)
     )
 endif()
 
-set(COMPILER_FLAGS
+# The -Wno-* options must follow the options that enable those warnings.
+set(compiler_flags
     -pedantic
     -Wall
     -Wcast-align
@@ -43,16 +44,16 @@ set(COMPILER_FLAGS
     -Wformat=2
     -Wimplicit-fallthrough
     -Wmisleading-indentation
-    -Wno-dangling-else
-    -Wno-deprecated-declarations
-    -Wno-narrowing
-    -Wno-unused-but-set-variable
     -Wnon-virtual-dtor
     -Wnull-dereference
     -Wold-style-cast
     -Wpedantic
     -Wunreachable-code
     -Wunused
+    -Wno-dangling-else
+    -Wno-deprecated-declarations
+    -Wno-narrowing
+    -Wno-unused-but-set-variable
     # FIXME: The following bunch are needed for gcc12 atm.
     -Wno-missing-requires
     -Wno-restrict
@@ -62,17 +63,17 @@ set(COMPILER_FLAGS
     # TODO: Address these and others in https://github.com/XRPLF/clio/issues/1273
 )
 
-# TODO: re-enable when we change CI #884 if (is_gcc AND NOT lint) list(APPEND COMPILER_FLAGS -Wduplicated-branches
+# TODO: re-enable when we change CI #884 if (is_gcc AND NOT lint) list(APPEND compiler_flags -Wduplicated-branches
 # -Wduplicated-cond -Wlogical-op -Wuseless-cast ) endif ()
 
 if(is_any_clang)
     # gcc is too aggressive with shadowing
     # https://gcc.gnu.org/bugzilla/show_bug.cgi?id=78147
-    list(APPEND COMPILER_FLAGS -Wshadow)
+    list(APPEND compiler_flags -Wshadow)
 endif()
 
 if(is_apple_clang)
-    list(APPEND COMPILER_FLAGS -Wreorder-init-list)
+    list(APPEND compiler_flags -Wreorder-init-list)
 endif()
 
 if(SANITIZERS)
@@ -83,7 +84,7 @@ if(SANITIZERS)
     #
     # TODO: Address in https://github.com/XRPLF/clio/issues/1885
     list(
-        APPEND COMPILER_FLAGS
+        APPEND compiler_flags
         -Wno-error=tsan # Disables treating TSAN warnings as errors
         -Wno-tsan # Disables TSAN warnings (thread-safety analysis)
         -Wno-uninitialized # Disables warnings about uninitialized variables (AddressSanitizer,
@@ -106,10 +107,10 @@ endif()
 # the flags description
 
 if(time_trace)
-    list(APPEND COMPILER_FLAGS -ftime-trace)
+    list(APPEND compiler_flags -ftime-trace)
 endif()
 
-target_compile_options(clio_options INTERFACE ${COMPILER_FLAGS})
+target_compile_options(clio_options INTERFACE ${compiler_flags})
 
 # Add debug symbols for all builds, including Release. This is needed to get useful stack traces in production.
 target_compile_options(clio_options INTERFACE -g)

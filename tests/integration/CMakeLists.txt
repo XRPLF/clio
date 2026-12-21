@@ -27,7 +27,7 @@ target_link_libraries(
 )
 set_target_properties(
     clio_integration_tests
-    PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
+    PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
 )
 
 patch_nix_binary(clio_integration_tests)
