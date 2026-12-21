@@ -63,8 +63,16 @@ set(compiler_flags
     # TODO: Address these and others in https://github.com/XRPLF/clio/issues/1273
 )
 
-# TODO: re-enable when we change CI #884 if (is_gcc AND NOT lint) list(APPEND compiler_flags -Wduplicated-branches
-# -Wduplicated-cond -Wlogical-op -Wuseless-cast ) endif ()
+# clang-tidy, which the lint option runs, doesn't know these GCC-only warnings.
+if(is_gcc AND NOT lint)
+    list(
+        APPEND compiler_flags
+        -Wduplicated-branches
+        -Wduplicated-cond
+        -Wlogical-op
+        -Wuseless-cast
+    )
+endif()
 
 if(is_any_clang)
     # gcc is too aggressive with shadowing
