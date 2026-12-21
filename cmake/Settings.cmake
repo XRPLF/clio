@@ -11,6 +11,7 @@ include(Options)
 include(Coverage)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
+set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
 # Nothing imports C++ modules, so don't scan the sources for them.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
@@ -24,12 +25,14 @@ if(is_linux)
     target_link_options(clio_options INTERFACE -static-libstdc++)
 endif()
 
-# On aarch64, libatomic is required for atomic operations. It is not needed on x86_64.
-# Linking it statically on Linux
+# libatomic is required for atomic operations on aarch64, linked statically on Linux.
+# It must precede the libraries on the link line:
+# protobuf links the shared libatomic,
+# and mold and lld take each symbol from the first library that defines it.
 if(is_arm64 AND is_linux)
     target_link_options(
         clio_options
-        INTERFACE -Wl,--push-state -Wl,-Bstatic -latomic -Wl,--pop-state
+        INTERFACE LINKER:--push-state,-Bstatic -latomic LINKER:--pop-state
     )
 endif()
 
@@ -39,7 +42,6 @@ set(compiler_flags
     -Wall
     -Wcast-align
     -Wdouble-promotion
-    -Werror
     -Wextra
     -Wformat=2
     -Wimplicit-fallthrough

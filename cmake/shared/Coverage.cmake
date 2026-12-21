@@ -72,7 +72,13 @@ function(target_enable_coverage target scope)
 endfunction()
 
 function(add_coverage_report name)
-    cmake_parse_arguments(arg "" "FORMAT" "EXCLUDE;DEPENDS;EXTRA_ARGS" ${ARGN})
+    cmake_parse_arguments(
+        PARSE_ARGV 1
+        arg
+        ""
+        "FORMAT"
+        "EXCLUDE;DEPENDS;EXTRA_ARGS"
+    )
     if(NOT arg_FORMAT)
         set(arg_FORMAT html-details)
     endif()
