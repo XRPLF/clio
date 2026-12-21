@@ -221,6 +221,7 @@ jobs:
       # It's all available in the build job, but not in the test job
       - name: Run code coverage
         if: ${{ inputs.code_coverage }}
+        timeout-minutes: 20
         uses: ./.github/actions/code-coverage
 
       - name: Verify version is expected

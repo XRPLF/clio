@@ -80,6 +80,7 @@ jobs:
       - name: Run clio_tests
         continue-on-error: true
         id: run_clio_tests
+        timeout-minutes: 10
         run: ./clio_tests
 
       - name: Create an issue
@@ -171,6 +172,7 @@ jobs:
           name: clio_integration_tests_${{ steps.build_identifier.outputs.build_identifier }}
 
       - name: Run clio_integration_tests
+        timeout-minutes: 15
         run: |
           chmod +x ./clio_integration_tests
           ./clio_integration_tests ${{ runner.os != 'macOS' && '--backend_host=scylladb' || '' }}
