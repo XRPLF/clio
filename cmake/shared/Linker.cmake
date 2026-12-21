@@ -35,22 +35,19 @@ endif()
 
 # Linker warnings are errors where we control the toolchain and the dependencies:
 # CI and the Nix dev shell.
+# Only the linker's own warnings: the compiler driver's are not errors when linking.
 # On non-Nix macOS, the deployment target warning is suppressed,
 # because an old Conan profile may not pin os.version.
 # Only the new Apple linker understands that flag, so probe for it.
-if(is_ci OR is_nix_compiler)
-    if(is_macos)
-        add_link_options(-Wl,-fatal_warnings)
-    elseif(is_linux)
-        add_link_options(-Wl,--fatal-warnings)
-    endif()
+if((is_ci OR is_nix_compiler) AND (is_macos OR is_linux))
+    set(CMAKE_LINK_WARNING_AS_ERROR LINKER)
 elseif(is_macos)
     check_linker_flag(
         CXX
-        -Wl,-deployment_target_mismatches,suppress
+        LINKER:-deployment_target_mismatches,suppress
         have_deployment_target_mismatches
     )
     if(have_deployment_target_mismatches)
-        add_link_options(-Wl,-deployment_target_mismatches,suppress)
+        add_link_options(LINKER:-deployment_target_mismatches,suppress)
     endif()
 endif()
