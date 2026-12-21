@@ -173,17 +173,17 @@ TEST_F(FeedProposedTransactionTest, Count)
 
     auto const sessionPtr2 = std::make_shared<MockSession>();
 
-    EXPECT_CALL(*dynamic_cast<MockSession*>(sessionPtr2.get()), onDisconnect);
+    EXPECT_CALL(*sessionPtr2, onDisconnect);
     testFeedPtr->sub(sessionPtr2);
     EXPECT_EQ(testFeedPtr->transactionSubcount(), 2);
 
     auto const account2 = getAccountIdWithString(kAccount2);
 
-    EXPECT_CALL(*dynamic_cast<MockSession*>(sessionPtr2.get()), onDisconnect);
+    EXPECT_CALL(*sessionPtr2, onDisconnect);
     testFeedPtr->sub(account2, sessionPtr2);
     EXPECT_EQ(testFeedPtr->accountSubCount(), 2);
 
-    EXPECT_CALL(*dynamic_cast<MockSession*>(sessionPtr2.get()), onDisconnect);
+    EXPECT_CALL(*sessionPtr2, onDisconnect);
     testFeedPtr->sub(account1, sessionPtr2);
     EXPECT_EQ(testFeedPtr->accountSubCount(), 3);
 
@@ -223,7 +223,7 @@ TEST_F(FeedProposedTransactionTest, AutoDisconnect)
     EXPECT_EQ(testFeedPtr->accountSubCount(), 1);
 
     auto sessionPtr2 = std::make_shared<MockSession>();
-    auto mockSessionPtr2 = dynamic_cast<MockSession*>(sessionPtr2.get());
+    auto* mockSessionPtr2 = sessionPtr2.get();
     std::vector<web::SubscriptionContextInterface::OnDisconnectSlot> session2OnDisconnectSlots;
     ON_CALL(*mockSessionPtr2, onDisconnect).WillByDefault([&session2OnDisconnectSlots](auto slot) {
         session2OnDisconnectSlots.push_back(slot);
@@ -287,7 +287,7 @@ TEST_F(FeedProposedTransactionTest, AccountProposedTransactionV2)
 TEST_F(FeedProposedTransactionTest, MixedVersionSubscribers)
 {
     auto const sessionV2Ptr = std::make_shared<MockSession>();
-    auto* mockSessionV2Ptr = dynamic_cast<MockSession*>(sessionV2Ptr.get());
+    auto* mockSessionV2Ptr = sessionV2Ptr.get();
 
     EXPECT_CALL(*mockSessionPtr, onDisconnect);
     EXPECT_CALL(*mockSessionV2Ptr, onDisconnect);
