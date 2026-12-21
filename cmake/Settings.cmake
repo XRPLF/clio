@@ -25,12 +25,14 @@ if(is_linux)
     target_link_options(clio_options INTERFACE -static-libstdc++)
 endif()
 
-# On aarch64, libatomic is required for atomic operations. It is not needed on x86_64.
-# Linking it statically on Linux
+# libatomic is required for atomic operations on aarch64, linked statically on Linux.
+# It must precede the libraries on the link line:
+# protobuf links the shared libatomic,
+# and mold and lld take each symbol from the first library that defines it.
 if(is_arm64 AND is_linux)
     target_link_options(
         clio_options
-        INTERFACE -Wl,--push-state -Wl,-Bstatic -latomic -Wl,--pop-state
+        INTERFACE LINKER:--push-state,-Bstatic -latomic LINKER:--pop-state
     )
 endif()
 
