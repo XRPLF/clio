@@ -36,11 +36,14 @@ struct TmpFile {
     TmpFile&
     operator=(TmpFile const&) = delete;
     TmpFile&
-
     operator=(TmpFile&& other)
     {
-        if (this != &other)
-            *this = std::move(other);
+        if (this != &other) {
+            if (not path.empty())
+                std::filesystem::remove(path);
+            path = std::move(other.path);
+            other.path.clear();
+        }
         return *this;
     }
 

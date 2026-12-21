@@ -197,6 +197,7 @@ target_sources(
         util/SpawnTests.cpp
         util/StopHelperTests.cpp
         util/TimeUtilsTests.cpp
+        util/TmpFileTests.cpp
         util/TxUtilTests.cpp
         util/WithTimeout.cpp
         # Webserver
