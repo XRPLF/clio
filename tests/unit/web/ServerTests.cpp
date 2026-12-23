@@ -2,6 +2,7 @@
 #include "util/AssignRandomPort.hpp"
 #include "util/MockLedgerCache.hpp"
 #include "util/MockPrometheus.hpp"
+#include "util/Spawn.hpp"
 #include "util/TestHttpClient.hpp"
 #include "util/TestWebSocketClient.hpp"
 #include "util/TmpFile.hpp"
@@ -23,9 +24,13 @@
 
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
+#include <boost/asio/spawn.hpp>
 #include <boost/beast/core/error.hpp>
 #include <boost/beast/http/field.hpp>
+#include <boost/beast/http/message.hpp>
 #include <boost/beast/http/status.hpp>
+#include <boost/beast/http/string_body.hpp>
+#include <boost/beast/http/verb.hpp>
 #include <boost/beast/websocket/error.hpp>
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
@@ -35,6 +40,7 @@
 #include <gtest/gtest.h>
 #include <test_data/SslCert.hpp>
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -695,6 +701,57 @@ INSTANTIATE_TEST_CASE_P(
 
     )
 );
+
+TEST_F(WebServerTest, ProxyConnectionResolvesClientIpForEveryRequest)
+{
+    auto const cache = MockLedgerCache();
+    auto const e = std::make_shared<AdminCheckExecutor>();
+    auto const configJson = fmt::format(
+        R"JSON({{
+            "server": {{
+                "ip": "0.0.0.0",
+                "port": {},
+                "local_admin": true,
+                "proxy": {{ "ips": ["127.0.0.1"] }}
+            }}
+        }})JSON",
+        port
+    );
+    ClioConfigDefinition const serverConfig{
+        getParseAdminServerConfig(boost::json::parse(configJson)),
+    };
+    auto const server = makeServerSync(serverConfig, ctx, dosGuard, e, cache);
+
+    static constexpr auto kTimeout = std::chrono::seconds{1};
+    std::string const requestBody = "Why hello";
+
+    boost::asio::io_context clientCtx;
+    util::spawn(clientCtx, [&](boost::asio::yield_context yield) {
+        HttpAsyncClient client{clientCtx};
+        auto const connected = client.connect("127.0.0.1", port, yield, kTimeout);
+        ASSERT_TRUE(connected.has_value()) << connected.error().message();
+
+        auto const post = [&](std::optional<std::string> const& forwarded) -> std::string {
+            http::request<http::string_body> request{http::verb::post, "/", 11, requestBody};
+            request.keep_alive(true);
+            if (forwarded.has_value())
+                request.set(http::field::forwarded, *forwarded);
+
+            if (auto const sent = client.send(std::move(request), yield, kTimeout); not sent)
+                return sent.error().message();
+
+            auto const response = client.receive(yield, kTimeout);
+            return response.has_value() ? response->body() : response.error().message();
+        };
+
+        EXPECT_EQ(post("for=1.2.3.4"), fmt::format("{} user", requestBody));
+        EXPECT_EQ(post(std::nullopt), fmt::format("{} admin", requestBody));
+        EXPECT_EQ(post("for=1.2.3.4"), fmt::format("{} user", requestBody));
+
+        client.gracefulShutdown();
+    });
+    clientCtx.run();
+}
 
 TEST_F(WebServerTest, AdminErrorCfgTestBothAdminPasswordAndLocalAdminSet)
 {

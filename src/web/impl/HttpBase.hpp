@@ -124,7 +124,7 @@ class HttpBase : public ConnectionBase {
     SendLambda sender_;
     std::shared_ptr<AdminVerificationStrategy> adminVerification_;
     std::shared_ptr<ProxyIpResolver> proxyIpResolver_;
-    bool isProxyConnection_ = false;
+    std::string const connectionIp_;
 
 protected:
     boost::beast::flat_buffer buffer_;
@@ -180,6 +180,7 @@ public:
         , sender_(*this)
         , adminVerification_(std::move(adminVerification))
         , proxyIpResolver_(std::move(proxyIpResolver))
+        , connectionIp_(ip)
         , buffer_(std::move(buffer))
         , dosGuard_(dosGuard)
         , handler_(std::move(handler))
@@ -225,26 +226,13 @@ public:
         if (ec)
             return httpFail(ec, "read");
 
-        auto const updateClientIp = [&](std::string newIp) {
-            if (newIp == clientIp_)
-                return;
-            LOG(log_.info()) << tag()
-                             << "Detected a forwarded request from proxy. Resolved client ip: "
-                             << newIp;
+        if (auto newIp =
+                proxyIpResolver_->resolveClientIp(connectionIp_, req_).value_or(connectionIp_);
+            newIp != clientIp_) {
+            LOG(log_.info()) << tag() << "Resolved client ip: " << newIp;
             dosGuard_.get().decrement(clientIp_);
             clientIp_ = std::move(newIp);
             dosGuard_.get().increment(clientIp_);
-        };
-
-        if (isProxyConnection_) {
-            if (auto resolvedIp = ProxyIpResolver::extractClientIp(req_); resolvedIp.has_value())
-                updateClientIp(std::move(*resolvedIp));
-        } else if (
-            auto resolvedIp = proxyIpResolver_->resolveClientIp(clientIp_, req_);
-            resolvedIp.has_value()
-        ) {
-            updateClientIp(std::move(*resolvedIp));
-            isProxyConnection_ = true;
         }
 
         if (req_.method() == http::verb::get and req_.target() == "/health")

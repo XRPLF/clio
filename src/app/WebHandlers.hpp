@@ -232,9 +232,9 @@ public:
                                   << "Received request from ip = " << connectionMetadata.ip()
                                   << " - posting to WorkQueue";
 
-        connectionMetadata.setIsAdmin([this, &request, &connectionMetadata] {
-            return adminVerifier_->isAdmin(request.httpHeaders(), connectionMetadata.ip());
-        });
+        connectionMetadata.setIsAdmin(
+            adminVerifier_->isAdmin(request.httpHeaders(), connectionMetadata.ip())
+        );
 
         try {
             return rpcHandler_(request, connectionMetadata, std::move(subscriptionContext), yield);

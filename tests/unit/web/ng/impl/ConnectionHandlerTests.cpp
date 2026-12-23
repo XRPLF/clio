@@ -691,6 +691,65 @@ TEST_F(
     });
 }
 
+TEST_F(
+    ConnectionHandlerSequentialProcessingTest,
+    ProxyConnection_RequestWithoutForwarded_FallsBackToConnectionIp
+)
+{
+    std::string const target = "/some/target";
+    testing::StrictMock<testing::MockFunction<Response(
+        Request const&,
+        ConnectionMetadata const&,
+        web::SubscriptionContextPtr,
+        boost::asio::yield_context
+    )>>
+        getHandlerMock;
+    connectionHandler.onGet(target, getHandlerMock.AsStdFunction());
+
+    StrictMockHttpConnectionPtr mockProxyConnection = std::make_unique<StrictMockHttpConnection>(
+        proxyIp, boost::beast::flat_buffer{}, tagDecoratorFactory
+    );
+
+    auto requestWithForwarded = http::request<http::string_body>{http::verb::get, target, 11, ""};
+    requestWithForwarded.set(http::field::forwarded, fmt::format("for={}", clientIp));
+
+    auto const requestWithoutForwarded =
+        http::request<http::string_body>{http::verb::get, target, 11, ""};
+
+    EXPECT_CALL(*mockProxyConnection, wasUpgraded).WillOnce(Return(false));
+    EXPECT_CALL(*mockProxyConnection, receive)
+        .WillOnce(Return(makeRequest(requestWithForwarded)))
+        .WillOnce(Return(makeRequest(requestWithoutForwarded)))
+        .WillOnce(Return(makeError(http::error::end_of_stream)));
+
+    EXPECT_CALL(onIpChangeMock, Call(proxyIp, clientIp));
+    EXPECT_CALL(onIpChangeMock, Call(clientIp, proxyIp));
+
+    EXPECT_CALL(getHandlerMock, Call)
+        .WillOnce([this](Request const& req, ConnectionMetadata const& metadata, auto&&, auto&&) {
+            EXPECT_EQ(metadata.ip(), clientIp);
+            return Response(http::status::ok, "ok", req);
+        })
+        .WillOnce([this](Request const& req, ConnectionMetadata const& metadata, auto&&, auto&&) {
+            EXPECT_EQ(metadata.ip(), proxyIp);
+            return Response(http::status::ok, "ok", req);
+        });
+
+    EXPECT_CALL(*mockProxyConnection, send)
+        .Times(2)
+        .WillRepeatedly(Return(std::expected<void, web::ng::Error>{}));
+
+    EXPECT_CALL(onDisconnectMock, Call)
+        .WillOnce([this, ptr = mockProxyConnection.get()](Connection const& c) {
+            EXPECT_EQ(&c, ptr);
+            EXPECT_EQ(c.ip(), proxyIp);
+        });
+
+    runSpawn([this, c = std::move(mockProxyConnection)](boost::asio::yield_context yield) mutable {
+        connectionHandler.processConnection(std::move(c), yield);
+    });
+}
+
 TEST_F(ConnectionHandlerSequentialProcessingTest, Stop)
 {
     testing::StrictMock<testing::MockFunction<Response(

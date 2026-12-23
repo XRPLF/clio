@@ -29,6 +29,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 using namespace app;
@@ -233,5 +234,33 @@ TEST_F(RequestHandlerTest, NoErrors)
         EXPECT_EQ(actualHttpResponse.result(), httpResponse.result());
         EXPECT_EQ(actualHttpResponse.body(), httpResponse.body());
         EXPECT_EQ(actualHttpResponse.version(), 11);
+    });
+}
+
+TEST_F(RequestHandlerTest, AdminIsCheckedOnEveryRequest)
+{
+    web::ng::Request const request{http::request<http::string_body>{http::verb::get, "/", 11}};
+    web::ng::Response response{http::status::ok, "some response", request};
+
+    EXPECT_CALL(*adminVerifier, isAdmin)
+        .WillOnce(testing::Return(true))
+        .WillOnce(testing::Return(false));
+    EXPECT_CALL(rpcHandler, call)
+        .WillOnce(
+            [&](auto&&, web::ng::ConnectionMetadata const& connectionMetadata, auto&&, auto&&) {
+                EXPECT_TRUE(connectionMetadata.isAdmin());
+                return response;
+            }
+        )
+        .WillOnce(
+            [&](auto&&, web::ng::ConnectionMetadata const& connectionMetadata, auto&&, auto&&) {
+                EXPECT_FALSE(connectionMetadata.isAdmin());
+                return response;
+            }
+        );
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        std::ignore = requestHandler(request, connectionMock, nullptr, yield);
+        std::ignore = requestHandler(request, connectionMock, nullptr, yield);
     });
 }

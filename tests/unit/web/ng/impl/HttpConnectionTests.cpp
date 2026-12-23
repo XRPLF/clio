@@ -18,7 +18,6 @@
 #include <boost/beast/http/message.hpp>
 #include <boost/beast/http/status.hpp>
 #include <boost/beast/http/verb.hpp>
-#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -415,9 +414,6 @@ TEST_F(HttpConnectionTests, Ip)
 
 TEST_F(HttpConnectionTests, isAdminSetAdmin)
 {
-    testing::StrictMock<testing::MockFunction<bool()>> adminSetter;
-    EXPECT_CALL(adminSetter, Call).WillOnce(testing::Return(true));
-
     util::spawn(ctx_, [this](boost::asio::yield_context yield) mutable {
         auto expectedSuccess = httpClient_.connect(
             "localhost", httpServer_.port(), yield, std::chrono::milliseconds{100}
@@ -429,11 +425,10 @@ TEST_F(HttpConnectionTests, isAdminSetAdmin)
         auto connection = acceptConnection(yield);
         EXPECT_FALSE(connection->isAdmin());
 
-        connection->setIsAdmin(adminSetter.AsStdFunction());
+        connection->setIsAdmin(true);
         EXPECT_TRUE(connection->isAdmin());
 
-        // Setter shouldn't not be called here because isAdmin is already set
-        connection->setIsAdmin(adminSetter.AsStdFunction());
-        EXPECT_TRUE(connection->isAdmin());
+        connection->setIsAdmin(false);
+        EXPECT_FALSE(connection->isAdmin());
     });
 }

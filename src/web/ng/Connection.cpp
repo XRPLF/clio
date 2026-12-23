@@ -13,7 +13,7 @@ ConnectionMetadata::ConnectionMetadata(
     std::string ip,
     util::TagDecoratorFactory const& tagDecoratorFactory
 )
-    : util::Taggable(tagDecoratorFactory), ip_{std::move(ip)}
+    : util::Taggable(tagDecoratorFactory), connectionIp_{ip}, ip_{std::move(ip)}
 {
 }
 
@@ -26,7 +26,7 @@ ConnectionMetadata::ip() const
 bool
 ConnectionMetadata::isAdmin() const
 {
-    return isAdmin_.value_or(false);
+    return isAdmin_;
 }
 
 Connection::Connection(
