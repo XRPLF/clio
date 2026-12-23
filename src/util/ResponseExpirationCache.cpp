@@ -54,10 +54,10 @@ ResponseExpirationCache::isBareRequest(boost::json::object const& request)
     //
     // "command" and "method" merely name the RPC command — they do not affect response content.
     //
-    // "id" is safe to ignore because the web layer re-applies the current request's id to the
-    // response AFTER the cache lookup (see src/web/RPCServerHandler.hpp), so a cached body never
-    // leaks a stale id back to the client.  Ignoring "id" is also necessary for WebSocket
-    // requests, which almost always carry an id and would otherwise never benefit from caching.
+    // "id" is safe to ignore because it is stripped from the response before it is stored (see
+    // put()), so a cached body never leaks another client's id.  Ignoring "id" is also necessary
+    // for WebSocket requests, which almost always carry an id and would otherwise never benefit
+    // from caching.
     //
     // "api_version" is intentionally NOT in this ignore-set: it can change the response body
     // content (not just an echoed field), so requests carrying it must bypass the cache entirely.
@@ -101,8 +101,11 @@ ResponseExpirationCache::put(
 
     ASSERT(cache_.contains(cmd), "Command is not in the cache: {}", cmd);
 
+    auto responseWithoutId = response;
+    responseWithoutId.erase("id");
+
     auto entry = cache_[cmd].lock<std::unique_lock>();
-    entry->put(response);
+    entry->put(std::move(responseWithoutId));
 }
 
 void

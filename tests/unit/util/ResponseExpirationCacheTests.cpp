@@ -112,3 +112,14 @@ TEST_F(ResponseExpirationCacheTests, BareRequestIdOnlyIsCached)
     ASSERT_TRUE(result.has_value());
     EXPECT_EQ(*result, object_);  // NOLINT(bugprone-unchecked-optional-access)
 }
+
+TEST_F(ResponseExpirationCacheTests, IdIsStrippedFromCachedResponse)
+{
+    boost::json::object const req{{"command", "key"}, {"id", "other-client-id"}};
+    boost::json::object const response{{"key", "value"}, {"id", "other-client-id"}};
+    cache_.put("key", req, response);
+
+    auto const result = cache_.get("key", bareRequest_);
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, object_);
+}
