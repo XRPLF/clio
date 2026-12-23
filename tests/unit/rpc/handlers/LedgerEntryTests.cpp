@@ -2585,6 +2585,10 @@ TEST_F(RPCLedgerEntryTest, LedgerEntryNotFound)
         ASSERT_FALSE(output);
         auto const err = rpc::makeError(output.result.error());
         EXPECT_EQ(err.at("error").as_string(), "entryNotFound");
+        EXPECT_EQ(err.at("index").as_string(), xrpl::strHex(key));
+        EXPECT_EQ(err.at("ledger_hash").as_string(), kLedgerHash);
+        EXPECT_EQ(err.at("ledger_index").as_uint64(), kRangeMax);
+        EXPECT_TRUE(err.at("validated").as_bool());
     });
 }
 
@@ -4212,6 +4216,10 @@ TEST_F(RPCLedgerEntryTest, LedgerEntryNotExist)
         auto const err = rpc::makeError(output.result.error());
         auto const myerr = err.at("error").as_string();
         EXPECT_EQ(myerr, "entryNotFound");
+        EXPECT_EQ(err.at("index").as_string(), kIndex1);
+        EXPECT_EQ(err.at("ledger_hash").as_string(), kLedgerHash);
+        EXPECT_EQ(err.at("ledger_index").as_uint64(), kRangeMax);
+        EXPECT_TRUE(err.at("validated").as_bool());
     });
 }
 
@@ -4410,6 +4418,10 @@ TEST_F(RPCLedgerEntryTest, ObjectSeqNotExist)
         auto const err = rpc::makeError(output.result.error());
         auto const myerr = err.at("error").as_string();
         EXPECT_EQ(myerr, "entryNotFound");
+        EXPECT_EQ(err.at("index").as_string(), kIndex1);
+        EXPECT_EQ(err.at("ledger_hash").as_string(), kLedgerHash);
+        EXPECT_EQ(err.at("ledger_index").as_uint64(), kRangeMax);
+        EXPECT_TRUE(err.at("validated").as_bool());
     });
 }
 
