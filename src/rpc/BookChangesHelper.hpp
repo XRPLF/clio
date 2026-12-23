@@ -69,6 +69,7 @@ private:
     class HandlerImpl final {
         std::map<std::string, BookChange> tally_;
         std::optional<uint32_t> offerCancel_;
+        std::optional<xrpl::uint256> domain_;
 
     public:
         [[nodiscard]] std::vector<BookChange>
@@ -131,7 +132,7 @@ private:
             auto const deltaPays = finalFields.getFieldAmount(xrpl::sfTakerPays) -
                 previousFields.getFieldAmount(xrpl::sfTakerPays);
 
-            transformAndStore(deltaGets, deltaPays, finalFields[~xrpl::sfDomainID]);
+            transformAndStore(deltaGets, deltaPays, domain_);
         }
 
         void
@@ -165,7 +166,10 @@ private:
             if (second < beast::kZero)
                 second = -second;
 
-            auto const key = noswap ? (g + '|' + p) : (p + '|' + g);
+            auto key = noswap ? (g + '|' + p) : (p + '|' + g);
+            if (domain.has_value())
+                key += '|' + to_string(*domain);
+
             if (tally_.contains(key)) {
                 auto& entry = tally_.at(key);
 
@@ -201,6 +205,12 @@ private:
                 return;
 
             offerCancel_ = shouldCancelOffer(tx);
+
+            // The book an offer is crossed in is determined by the transaction, not by the
+            // offer: a transaction with a DomainID only crosses that domain's book and one
+            // without only crosses the open book. The latter includes hybrid offers, which
+            // carry their DomainID even when crossed through the open book.
+            domain_ = (*tx)[~xrpl::sfDomainID];
             for (auto const& node : meta->getFieldArray(xrpl::sfAffectedNodes))
                 handleAffectedNode(node);
         }
