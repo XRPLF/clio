@@ -68,7 +68,6 @@ TEST_F(ETLLedgerPublisherTest, PublishLedgerHeaderSkipDueToAge)
     // Verify last published sequence is set immediately
     auto const seq = publisher.getLastPublishedSequence();
     ASSERT_TRUE(seq.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(seq.value(), kSeq);
 
     // Since age > MAX_LEDGER_AGE_SECONDS, these should not be called
@@ -104,7 +103,6 @@ TEST_F(ETLLedgerPublisherTest, PublishLedgerHeaderWithinAgeLimit)
     // Verify last published sequence is set immediately
     auto const seq = publisher.getLastPublishedSequence();
     ASSERT_TRUE(seq.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(seq.value(), kSeq);
 
     ctx.join();
@@ -121,7 +119,6 @@ TEST_F(ETLLedgerPublisherTest, PublishLedgerHeaderIsWritingTrue)
     publisher.publish(dummyLedgerHeader);
     auto const seq = publisher.getLastPublishedSequence();
     ASSERT_TRUE(seq.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(seq.value(), kSeq);
 
     ctx.join();
@@ -164,7 +161,6 @@ TEST_F(ETLLedgerPublisherTest, PublishLedgerHeaderInRange)
     publisher.publish(dummyLedgerHeader);
     auto const seq = publisher.getLastPublishedSequence();
     ASSERT_TRUE(seq.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(seq.value(), kSeq);
 
     ctx.join();
@@ -212,7 +208,6 @@ TEST_F(ETLLedgerPublisherTest, PublishLedgerHeaderCloseTimeGreaterThanNow)
     publisher.publish(dummyLedgerHeader);
     auto const seq = publisher.getLastPublishedSequence();
     ASSERT_TRUE(seq.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(seq.value(), kSeq);
 
     ctx.join();
@@ -392,7 +387,6 @@ TEST_F(ETLLedgerPublisherTest, PublishMultipleTxInOrder)
     publisher.publish(dummyLedgerHeader);
     auto const seq = publisher.getLastPublishedSequence();
     ASSERT_TRUE(seq.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(seq.value(), kSeq);
 
     ctx.join();
@@ -417,7 +411,6 @@ TEST_F(ETLLedgerPublisherTest, PublishVeryOldLedgerShouldSkip)
     publisher.publish(dummyLedgerHeader);
     auto const seq = publisher.getLastPublishedSequence();
     ASSERT_TRUE(seq.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(seq.value(), kSeq);
 
     ctx.join();
@@ -467,7 +460,6 @@ TEST_F(ETLLedgerPublisherTest, PublishMultipleLedgersInQuickSuccession)
 
     auto const seq = publisher.getLastPublishedSequence();
     ASSERT_TRUE(seq.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(seq.value(), kSeq + 1);
 
     ctx.join();

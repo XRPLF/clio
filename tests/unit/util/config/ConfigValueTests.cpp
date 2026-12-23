@@ -136,7 +136,6 @@ TEST_F(ConstraintTest, SetValuesOnPortConstraint)
     auto cvPort = ConfigValue{ConfigType::Integer}.defaultValue(4444).withConstraint(gValidatePort);
     auto const err = cvPort.setValue(99999);
     ASSERT_TRUE(err.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(err->error, "Unknown_key Port does not satisfy the constraint bounds");
     EXPECT_TRUE(cvPort.setValue(33.33).has_value());
     EXPECT_EQ(
@@ -150,7 +149,6 @@ TEST_F(ConstraintTest, SetValuesOnPortConstraint)
         ConfigValue{ConfigType::String}.defaultValue("4444").withConstraint(gValidatePort);
     auto const strPortError = cvPort2.setValue("100000");
     ASSERT_TRUE(strPortError.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(strPortError->error, "Unknown_key Port does not satisfy the constraint bounds");
 }
 
@@ -163,7 +161,6 @@ TEST_F(ConstraintTest, OneOfConstraintOneValue)
     {
         auto const res = databaseConstraint.checkConstraint(345);
         ASSERT_TRUE(res.has_value());
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         EXPECT_EQ(res->error, R"(Key "database.type"'s value must be a string)");
     }
 
@@ -171,7 +168,6 @@ TEST_F(ConstraintTest, OneOfConstraintOneValue)
         auto const res = databaseConstraint.checkConstraint("123.44");
         ASSERT_TRUE(res.has_value());
         EXPECT_EQ(
-            // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
             res->error,
             R"(You provided value "123.44". Key "database.type"'s value must be one of the following: tracer)"
         );
@@ -188,7 +184,6 @@ TEST_F(ConstraintTest, OneOfConstraint)
     {
         auto const res = oneOfCons.checkConstraint(345);
         ASSERT_TRUE(res.has_value());
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         EXPECT_EQ(res->error, R"(Key "log.level"'s value must be a string)");
     }
 
@@ -196,7 +191,6 @@ TEST_F(ConstraintTest, OneOfConstraint)
         auto const res = oneOfCons.checkConstraint("PETER_WAS_HERE");
         ASSERT_TRUE(res.has_value());
         EXPECT_EQ(
-            // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
             res->error,
             R"(You provided value "PETER_WAS_HERE". Key "log.level"'s value must be one of the following: 123, trace, haha)"
         );
@@ -222,7 +216,6 @@ TEST_F(ConstraintTest, IpConstraint)
 
     auto const err = ip.setValue("extra$@symbols");
     ASSERT_TRUE(err.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(err->error, "Unknown_key Ip is not a valid ip address or hostname");
 }
 
@@ -235,14 +228,12 @@ TEST_F(ConstraintTest, positiveNumConstraint)
     {
         auto const res = numCons.checkConstraint(true);
         ASSERT_TRUE(res.has_value());
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         EXPECT_EQ(res->error, fmt::format("Number must be of type integer"));
     }
 
     {
         auto const res = numCons.checkConstraint(8);
         ASSERT_TRUE(res.has_value());
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         EXPECT_EQ(res->error, fmt::format("Number must be between {} and {}", 0, 5));
     }
 }
@@ -253,7 +244,6 @@ TEST_F(ConstraintTest, SetValuesOnNumberConstraint)
         ConfigValue{ConfigType::Integer}.defaultValue(20u).withConstraint(gValidateUint16);
     auto const err = positiveNum.setValue(-22, "key");
     ASSERT_TRUE(err.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(err->error, fmt::format("key Number must be between {} and {}", 1, 65535));
     EXPECT_FALSE(positiveNum.setValue(99, "key"));
 }
@@ -267,14 +257,12 @@ TEST_F(ConstraintTest, PositiveDoubleConstraint)
     {
         auto const res = doubleCons.checkConstraint("-5");
         ASSERT_TRUE(res.has_value());
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         EXPECT_EQ(res->error, "Double number must be of type int or double");
     }
 
     {
         auto const res = doubleCons.checkConstraint(-5.6);
         ASSERT_TRUE(res.has_value());
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         EXPECT_EQ(res->error, "Double number must be greater than or equal to 0");
     }
 

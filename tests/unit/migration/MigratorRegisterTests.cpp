@@ -81,7 +81,6 @@ TEST_F(MultipleMigratorRegisterTests, GetMigratorsStatusWhenError)
         .WillRepeatedly(testing::Return(std::nullopt));
 
     ASSERT_TRUE(migratorRegister.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     auto const status = migratorRegister->getMigratorsStatus();
     EXPECT_EQ(status.size(), 3);
     EXPECT_TRUE(
@@ -111,7 +110,6 @@ TEST_F(MultipleMigratorRegisterTests, GetMigratorsStatusWhenReturnInvalidStatus)
         .WillRepeatedly(testing::Return("Invalid"));
 
     ASSERT_TRUE(migratorRegister.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     auto const status = migratorRegister->getMigratorsStatus();
     EXPECT_EQ(status.size(), 3);
     EXPECT_TRUE(
@@ -144,7 +142,6 @@ TEST_F(MultipleMigratorRegisterTests, GetMigratorsStatusWhenOneMigrated)
         .WillOnce(testing::Return("NotMigrated"));
 
     ASSERT_TRUE(migratorRegister.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     auto const status = migratorRegister->getMigratorsStatus();
     EXPECT_EQ(status.size(), 3);
     EXPECT_TRUE(
@@ -176,17 +173,13 @@ TEST_F(MultipleMigratorRegisterTests, GetMigratorStatus)
 
     ASSERT_TRUE(migratorRegister.has_value());
     EXPECT_EQ(
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-        migratorRegister->getMigratorStatus("unknown"),
-        migration::MigratorStatus::Status::NotKnown
+        migratorRegister->getMigratorStatus("unknown"), migration::MigratorStatus::Status::NotKnown
     );
     EXPECT_EQ(
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         migratorRegister->getMigratorStatus("SimpleTestMigrator"),
         migration::MigratorStatus::Status::Migrated
     );
     EXPECT_EQ(
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         migratorRegister->getMigratorStatus("SimpleTestMigrator2"),
         migration::MigratorStatus::Status::NotMigrated
     );
@@ -200,17 +193,13 @@ TEST_F(MultipleMigratorRegisterTests, GetMigratorStatusWhenError)
 
     ASSERT_TRUE(migratorRegister.has_value());
     EXPECT_EQ(
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-        migratorRegister->getMigratorStatus("unknown"),
-        migration::MigratorStatus::Status::NotKnown
+        migratorRegister->getMigratorStatus("unknown"), migration::MigratorStatus::Status::NotKnown
     );
     EXPECT_EQ(
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         migratorRegister->getMigratorStatus("SimpleTestMigrator"),
         migration::MigratorStatus::Status::NotMigrated
     );
     EXPECT_EQ(
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         migratorRegister->getMigratorStatus("SimpleTestMigrator2"),
         migration::MigratorStatus::Status::NotMigrated
     );
@@ -219,7 +208,6 @@ TEST_F(MultipleMigratorRegisterTests, GetMigratorStatusWhenError)
 TEST_F(MultipleMigratorRegisterTests, Names)
 {
     ASSERT_TRUE(migratorRegister.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     auto names = migratorRegister->getMigratorNames();
     EXPECT_EQ(names.size(), 3);
     EXPECT_TRUE(std::ranges::find(names, "SimpleTestMigrator") != names.end());
@@ -230,15 +218,12 @@ TEST_F(MultipleMigratorRegisterTests, Names)
 TEST_F(MultipleMigratorRegisterTests, Description)
 {
     ASSERT_TRUE(migratorRegister.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(migratorRegister->getMigratorDescription("unknown"), "No Description");
     EXPECT_EQ(
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         migratorRegister->getMigratorDescription("SimpleTestMigrator"),
         "The migrator for version 0 -> 1"
     );
     EXPECT_EQ(
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         migratorRegister->getMigratorDescription("SimpleTestMigrator2"),
         "The migrator for version 1 -> 2"
     );
@@ -282,7 +267,6 @@ TEST_F(ThrowingMigratorRegisterTests, FailedMigrationDoesNotMarkMigrated)
     EXPECT_CALL(*backend_, writeMigratorStatus(testing::_, testing::_)).Times(0);
     ASSERT_TRUE(migratorRegister.has_value());
     EXPECT_THROW(
-        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         migratorRegister->runMigrator("ThrowingTestMigrator", gCfg.getObject("migration")),
         std::runtime_error
     );
@@ -291,22 +275,18 @@ TEST_F(ThrowingMigratorRegisterTests, FailedMigrationDoesNotMarkMigrated)
 TEST_F(MultipleMigratorRegisterTests, canBlock)
 {
     ASSERT_TRUE(migratorRegister.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     auto canBlock = migratorRegister->canMigratorBlockClio("SimpleTestMigrator");
     ASSERT_TRUE(canBlock.has_value());
-    EXPECT_TRUE(*canBlock);  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_TRUE(*canBlock);
 
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     canBlock = migratorRegister->canMigratorBlockClio("SimpleTestMigrator2");
     ASSERT_TRUE(canBlock.has_value());
-    EXPECT_FALSE(*canBlock);  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_FALSE(*canBlock);
 
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     canBlock = migratorRegister->canMigratorBlockClio("SimpleTestMigrator3");
     ASSERT_TRUE(canBlock.has_value());
-    EXPECT_FALSE(*canBlock);  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_FALSE(*canBlock);
 
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     canBlock = migratorRegister->canMigratorBlockClio("NotAMigrator");
     EXPECT_FALSE(canBlock.has_value());
 }
