@@ -1368,6 +1368,424 @@ TEST_F(RPCHelpersTest, AccountHolds_TrustLineButFrozen)
     });
 }
 
+TEST_F(RPCHelpersTest, AccountHolds_TrustLineDeepFrozenOnlyLowFlagZeroIfFrozen)
+{
+    auto const account = getAccountIdWithString(kAccount);
+    auto const issuer = getAccountIdWithString(kAccount2);
+    xrpl::Currency const currency{kCurrency};
+
+    // balance of 500; only lsfLowDeepFreeze is set, neither lsfLowFreeze nor lsfHighFreeze
+    auto const trustLineKey = xrpl::keylet::trustLine(account, issuer, currency).key;
+    auto const trustLine = createRippleStateLedgerObject(
+        kCurrency,
+        kAccount2,
+        500,
+        kAccount,
+        1000,
+        kAccount2,
+        1000,
+        kTxnId,
+        1,
+        xrpl::lsfLowDeepFreeze
+    );
+
+    // The trust line is fetched once by accountHolds and once by isFrozen. The deep-freeze
+    // check must reuse the trust line already loaded by accountHolds, so exactly 2 fetches.
+    EXPECT_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _)).Times(2);
+    ON_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(trustLine.getSerializer().peekData()));
+
+    // isFrozen checks the issuer account root for lsfGlobalFreeze (not mocked: not frozen)
+    auto const issuerKey = xrpl::keylet::account(issuer).key;
+    EXPECT_CALL(*backend_, doFetchLedgerObject(issuerKey, kLedgerSeqObject, _)).Times(1);
+
+    // Without the deep-freeze check, accountHolds falls through to the LP token amendment check.
+    // Allow that call so the baseline failure is the balance assertion, not a mock error.
+    EXPECT_CALL(
+        *mockAmendmentCenterPtr_,
+        isEnabled(testing::_, Amendments::fixFrozenLPTokenTransfer, testing::_)
+    )
+        .Times(testing::AnyNumber())
+        .WillRepeatedly(Return(false));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const result = accountHolds(
+            *backend_,
+            *mockAmendmentCenterPtr_,
+            kLedgerSeqObject,
+            account,
+            currency,
+            issuer,
+            true,  // fhZERO_IF_FROZEN
+            yield
+        );
+        EXPECT_EQ(result, xrpl::STAmount(getIssue(kCurrency, kAccount2), 0));
+    });
+}
+
+TEST_F(RPCHelpersTest, AccountHolds_TrustLineDeepFrozenOnlyHighFlagZeroIfFrozen)
+{
+    auto const account = getAccountIdWithString(kAccount);
+    auto const issuer = getAccountIdWithString(kAccount2);
+    xrpl::Currency const currency{kCurrency};
+
+    // balance of 500; only lsfHighDeepFreeze is set (deep freeze set by the other side)
+    auto const trustLineKey = xrpl::keylet::trustLine(account, issuer, currency).key;
+    auto const trustLine = createRippleStateLedgerObject(
+        kCurrency,
+        kAccount2,
+        500,
+        kAccount,
+        1000,
+        kAccount2,
+        1000,
+        kTxnId,
+        1,
+        xrpl::lsfHighDeepFreeze
+    );
+
+    // The trust line is fetched once by accountHolds and once by isFrozen. The deep-freeze
+    // check must reuse the trust line already loaded by accountHolds, so exactly 2 fetches.
+    EXPECT_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _)).Times(2);
+    ON_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(trustLine.getSerializer().peekData()));
+
+    // isFrozen checks the issuer account root for lsfGlobalFreeze (not mocked: not frozen)
+    auto const issuerKey = xrpl::keylet::account(issuer).key;
+    EXPECT_CALL(*backend_, doFetchLedgerObject(issuerKey, kLedgerSeqObject, _)).Times(1);
+
+    // Without the deep-freeze check, accountHolds falls through to the LP token amendment check.
+    // Allow that call so the baseline failure is the balance assertion, not a mock error.
+    EXPECT_CALL(
+        *mockAmendmentCenterPtr_,
+        isEnabled(testing::_, Amendments::fixFrozenLPTokenTransfer, testing::_)
+    )
+        .Times(testing::AnyNumber())
+        .WillRepeatedly(Return(false));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const result = accountHolds(
+            *backend_,
+            *mockAmendmentCenterPtr_,
+            kLedgerSeqObject,
+            account,
+            currency,
+            issuer,
+            true,  // fhZERO_IF_FROZEN
+            yield
+        );
+        EXPECT_EQ(result, xrpl::STAmount(getIssue(kCurrency, kAccount2), 0));
+    });
+}
+
+TEST_F(RPCHelpersTest, AccountHolds_HighSideAccountTrustLineDeepFrozenOnlyZeroIfFrozen)
+{
+    // account is the high side of the trust line (account > issuer), so the balance is negated
+    auto const account = getAccountIdWithString(kAccount2);
+    auto const issuer = getAccountIdWithString(kAccount);
+    xrpl::Currency const currency{kCurrency};
+
+    // stored balance of -500 means the high side holds 500; only lsfHighDeepFreeze is set
+    auto const trustLineKey = xrpl::keylet::trustLine(account, issuer, currency).key;
+    auto const trustLine = createRippleStateLedgerObject(
+        kCurrency,
+        kAccount,
+        -500,
+        kAccount,
+        1000,
+        kAccount2,
+        1000,
+        kTxnId,
+        1,
+        xrpl::lsfHighDeepFreeze
+    );
+
+    // The trust line is fetched once by accountHolds and once by isFrozen. The deep-freeze
+    // check must reuse the trust line already loaded by accountHolds, so exactly 2 fetches.
+    EXPECT_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _)).Times(2);
+    ON_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(trustLine.getSerializer().peekData()));
+
+    // isFrozen checks the issuer account root for lsfGlobalFreeze (not mocked: not frozen)
+    auto const issuerKey = xrpl::keylet::account(issuer).key;
+    EXPECT_CALL(*backend_, doFetchLedgerObject(issuerKey, kLedgerSeqObject, _)).Times(1);
+
+    // Without the deep-freeze check, accountHolds falls through to the LP token amendment check.
+    // Allow that call so the baseline failure is the balance assertion, not a mock error.
+    EXPECT_CALL(
+        *mockAmendmentCenterPtr_,
+        isEnabled(testing::_, Amendments::fixFrozenLPTokenTransfer, testing::_)
+    )
+        .Times(testing::AnyNumber())
+        .WillRepeatedly(Return(false));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const result = accountHolds(
+            *backend_,
+            *mockAmendmentCenterPtr_,
+            kLedgerSeqObject,
+            account,
+            currency,
+            issuer,
+            true,  // fhZERO_IF_FROZEN
+            yield
+        );
+        EXPECT_EQ(result, xrpl::STAmount(getIssue(kCurrency, kAccount), 0));
+    });
+}
+
+TEST_F(RPCHelpersTest, AccountHolds_TrustLineDeepFrozenOnlyIgnoreFreeze)
+{
+    auto const account = getAccountIdWithString(kAccount);
+    auto const issuer = getAccountIdWithString(kAccount2);
+    xrpl::Currency const currency{kCurrency};
+
+    // balance of 500; only lsfLowDeepFreeze is set
+    auto const trustLineKey = xrpl::keylet::trustLine(account, issuer, currency).key;
+    auto const trustLine = createRippleStateLedgerObject(
+        kCurrency,
+        kAccount2,
+        500,
+        kAccount,
+        1000,
+        kAccount2,
+        1000,
+        kTxnId,
+        1,
+        xrpl::lsfLowDeepFreeze
+    );
+
+    // fhIGNORE_FREEZE skips all freeze checks, so the trust line is fetched only once
+    EXPECT_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _))
+        .Times(1)
+        .WillOnce(Return(trustLine.getSerializer().peekData()));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const result = accountHolds(
+            *backend_,
+            *mockAmendmentCenterPtr_,
+            kLedgerSeqObject,
+            account,
+            currency,
+            issuer,
+            false,  // fhIGNORE_FREEZE
+            yield
+        );
+        // freeze handling is ignored, so the actual balance is returned
+        EXPECT_EQ(result, xrpl::STAmount(getIssue(kCurrency, kAccount2), 500));
+    });
+}
+
+TEST_F(RPCHelpersTest, AccountHolds_IssuerIsAccountDeepFreezeFlagsIgnoredZeroIfFrozen)
+{
+    // account == issuer: isDeepFrozen() returns false for the issuer, even if the trust line
+    // object carries deep-freeze flags
+    auto const account = getAccountIdWithString(kAccount);
+    auto const issuer = account;
+    xrpl::Currency const currency{kCurrency};
+
+    auto const trustLineKey = xrpl::keylet::trustLine(account, issuer, currency).key;
+    auto const trustLine = createRippleStateLedgerObject(
+        kCurrency,
+        kAccount,
+        500,
+        kAccount,
+        1000,
+        kAccount,
+        1000,
+        kTxnId,
+        1,
+        xrpl::lsfLowDeepFreeze | xrpl::lsfHighDeepFreeze
+    );
+
+    // fetched once by accountHolds; isFrozen returns early for issuer == account after the
+    // issuer account root check
+    EXPECT_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _))
+        .Times(1)
+        .WillRepeatedly(Return(trustLine.getSerializer().peekData()));
+
+    // issuer account root is not globally frozen
+    auto const issuerKey = xrpl::keylet::account(issuer).key;
+    auto const issuerRoot = createAccountRootObject(kAccount, 0, 1, 10, 2, kTxnId, 3);
+    EXPECT_CALL(*backend_, doFetchLedgerObject(issuerKey, kLedgerSeqObject, _))
+        .Times(1)
+        .WillRepeatedly(Return(issuerRoot.getSerializer().peekData()));
+
+    EXPECT_CALL(
+        *mockAmendmentCenterPtr_,
+        isEnabled(testing::_, Amendments::fixFrozenLPTokenTransfer, testing::_)
+    )
+        .WillOnce(Return(false));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const result = accountHolds(
+            *backend_,
+            *mockAmendmentCenterPtr_,
+            kLedgerSeqObject,
+            account,
+            currency,
+            issuer,
+            true,  // fhZERO_IF_FROZEN
+            yield
+        );
+        EXPECT_EQ(result, xrpl::STAmount(getIssue(kCurrency, kAccount), 500));
+    });
+}
+
+TEST_F(RPCHelpersTest, AccountHolds_TrustLineFrozenByHolderOnlyZeroIfFrozen)
+{
+    auto const account = getAccountIdWithString(kAccount);
+    auto const issuer = getAccountIdWithString(kAccount2);
+    xrpl::Currency const currency{kCurrency};
+
+    // balance of 500; ordinary freeze set only by the holder (low side), which does not freeze
+    // the holder's own balance
+    auto const trustLineKey = xrpl::keylet::trustLine(account, issuer, currency).key;
+    auto const trustLine = createRippleStateLedgerObject(
+        kCurrency, kAccount2, 500, kAccount, 1000, kAccount2, 1000, kTxnId, 1, xrpl::lsfLowFreeze
+    );
+
+    // fetched once by accountHolds and once by isFrozen
+    EXPECT_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _))
+        .Times(2)
+        .WillRepeatedly(Return(trustLine.getSerializer().peekData()));
+
+    // isFrozen checks the issuer account root for lsfGlobalFreeze (not mocked: not frozen)
+    auto const issuerKey = xrpl::keylet::account(issuer).key;
+    EXPECT_CALL(*backend_, doFetchLedgerObject(issuerKey, kLedgerSeqObject, _)).Times(1);
+
+    EXPECT_CALL(
+        *mockAmendmentCenterPtr_,
+        isEnabled(testing::_, Amendments::fixFrozenLPTokenTransfer, testing::_)
+    )
+        .WillOnce(Return(false));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const result = accountHolds(
+            *backend_,
+            *mockAmendmentCenterPtr_,
+            kLedgerSeqObject,
+            account,
+            currency,
+            issuer,
+            true,  // fhZERO_IF_FROZEN
+            yield
+        );
+        EXPECT_EQ(result, xrpl::STAmount(getIssue(kCurrency, kAccount2), 500));
+    });
+}
+
+TEST_F(RPCHelpersTest, AccountHolds_TrustLineFrozenIgnoreFreeze)
+{
+    auto const account = getAccountIdWithString(kAccount);
+    auto const issuer = getAccountIdWithString(kAccount2);
+    xrpl::Currency const currency{kCurrency};
+
+    // balance of 500, trust line frozen by the issuer (lsfHighFreeze, issuer is the high side)
+    auto const trustLineKey = xrpl::keylet::trustLine(account, issuer, currency).key;
+    auto const trustLine = createRippleStateLedgerObject(
+        kCurrency, kAccount2, 500, kAccount, 1000, kAccount2, 1000, kTxnId, 1, xrpl::lsfHighFreeze
+    );
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _))
+        .Times(1)
+        .WillOnce(Return(trustLine.getSerializer().peekData()));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const result = accountHolds(
+            *backend_,
+            *mockAmendmentCenterPtr_,
+            kLedgerSeqObject,
+            account,
+            currency,
+            issuer,
+            false,  // fhIGNORE_FREEZE
+            yield
+        );
+        EXPECT_EQ(result, xrpl::STAmount(getIssue(kCurrency, kAccount2), 500));
+    });
+}
+
+TEST_F(RPCHelpersTest, AccountHolds_IssuerGlobalFrozenZeroIfFrozen)
+{
+    auto const account = getAccountIdWithString(kAccount);
+    auto const issuer = getAccountIdWithString(kAccount2);
+    xrpl::Currency const currency{kCurrency};
+
+    // balance of 500, trust line itself has no freeze flags
+    auto const trustLineKey = xrpl::keylet::trustLine(account, issuer, currency).key;
+    auto const trustLine = createRippleStateLedgerObject(
+        kCurrency, kAccount2, 500, kAccount, 1000, kAccount2, 1000, kTxnId, 1, 0
+    );
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _))
+        .Times(1)
+        .WillRepeatedly(Return(trustLine.getSerializer().peekData()));
+
+    auto const issuerKey = xrpl::keylet::account(issuer).key;
+    auto const issuerRoot =
+        createAccountRootObject(kAccount2, xrpl::lsfGlobalFreeze, 1, 10, 2, kTxnId, 3);
+    EXPECT_CALL(*backend_, doFetchLedgerObject(issuerKey, kLedgerSeqObject, _))
+        .Times(1)
+        .WillRepeatedly(Return(issuerRoot.getSerializer().peekData()));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const result = accountHolds(
+            *backend_,
+            *mockAmendmentCenterPtr_,
+            kLedgerSeqObject,
+            account,
+            currency,
+            issuer,
+            true,  // fhZERO_IF_FROZEN
+            yield
+        );
+        EXPECT_EQ(result, xrpl::STAmount(getIssue(kCurrency, kAccount2), 0));
+    });
+}
+
+TEST_F(RPCHelpersTest, AccountHolds_TrustLineNotFrozenZeroIfFrozen)
+{
+    auto const account = getAccountIdWithString(kAccount);
+    auto const issuer = getAccountIdWithString(kAccount2);
+    xrpl::Currency const currency{kCurrency};
+
+    // balance of 500, no freeze or deep-freeze flags
+    auto const trustLineKey = xrpl::keylet::trustLine(account, issuer, currency).key;
+    auto const trustLine = createRippleStateLedgerObject(
+        kCurrency, kAccount2, 500, kAccount, 1000, kAccount2, 1000, kTxnId, 1, 0
+    );
+
+    // fetched once by accountHolds and once by isFrozen
+    EXPECT_CALL(*backend_, doFetchLedgerObject(trustLineKey, kLedgerSeqObject, _))
+        .Times(2)
+        .WillRepeatedly(Return(trustLine.getSerializer().peekData()));
+
+    // isFrozen checks the issuer account root for lsfGlobalFreeze (not mocked: not frozen)
+    auto const issuerKey = xrpl::keylet::account(issuer).key;
+    EXPECT_CALL(*backend_, doFetchLedgerObject(issuerKey, kLedgerSeqObject, _)).Times(1);
+
+    EXPECT_CALL(
+        *mockAmendmentCenterPtr_,
+        isEnabled(testing::_, Amendments::fixFrozenLPTokenTransfer, testing::_)
+    )
+        .WillOnce(Return(false));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const result = accountHolds(
+            *backend_,
+            *mockAmendmentCenterPtr_,
+            kLedgerSeqObject,
+            account,
+            currency,
+            issuer,
+            true,  // fhZERO_IF_FROZEN
+            yield
+        );
+        EXPECT_EQ(result, xrpl::STAmount(getIssue(kCurrency, kAccount2), 500));
+    });
+}
+
 TEST_F(RPCHelpersTest, AccountHoldsFixLPTAmendmentDisabled)
 {
     auto ammAccount = getAccountIdWithString(kAmmAccount);

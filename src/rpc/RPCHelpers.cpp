@@ -1175,6 +1175,22 @@ ammAccountHolds(
     return amount;
 }
 
+namespace {
+
+// Same semantics as isDeepFrozen(), but reads the trust line SLE that the caller already
+// loaded, so no additional backend fetch is made. isDeepFrozen() checks either deep-freeze
+// flag regardless of which side the account is on, and returns false when issuer == account.
+bool
+isSleDeepFrozen(xrpl::SLE const& sle, xrpl::AccountID const& account, xrpl::AccountID const& issuer)
+{
+    if (issuer == account)
+        return false;
+
+    return sle.isFlag(xrpl::lsfHighDeepFreeze) || sle.isFlag(xrpl::lsfLowDeepFreeze);
+}
+
+}  // namespace
+
 xrpl::STAmount
 accountHolds(
     BackendInterface const& backend,
@@ -1200,11 +1216,17 @@ accountHolds(
         return amount;
     }
 
+    xrpl::SerialIter it{blob->data(), blob->size()};
+    xrpl::SLE const sle{it, key};
+
     auto const allowBalance = [&] {
         if (!zeroIfFrozen)
             return true;
 
-        if (isFrozen(backend, sequence, account, currency, issuer, yield))
+        // Match xrpld's getLineIfUsable: a trust line is unusable when it is frozen or
+        // deep frozen. Deep freeze is checked on the trust line already loaded above.
+        if (isFrozen(backend, sequence, account, currency, issuer, yield) ||
+            isSleDeepFrozen(sle, account, issuer))
             return false;
 
         if (amendmentCenter.isEnabled(
@@ -1249,9 +1271,6 @@ accountHolds(
     }();
 
     if (allowBalance) {
-        xrpl::SerialIter it{blob->data(), blob->size()};
-        xrpl::SLE const sle{it, key};
-
         amount = sle.getFieldAmount(xrpl::sfBalance);
         if (account > issuer) {
             // Put balance in account terms.
