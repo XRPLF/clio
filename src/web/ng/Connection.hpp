@@ -9,11 +9,9 @@
 #include <boost/beast/core/flat_buffer.hpp>
 
 #include <chrono>
-#include <concepts>
 #include <cstddef>
 #include <expected>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 
@@ -27,9 +25,9 @@ namespace web::ng {
  */
 class ConnectionMetadata : public util::Taggable {
 protected:
+    std::string connectionIp_;
     std::string ip_;  // client ip
-    std::optional<bool> isAdmin_;
-    bool isProxyConnection_ = false;
+    bool isAdmin_ = false;
 
 public:
     /**
@@ -68,23 +66,14 @@ public:
     }
 
     /**
-     * @brief Mark this connection as coming through a trusted proxy.
-     */
-    void
-    markAsProxyConnection()
-    {
-        isProxyConnection_ = true;
-    }
-
-    /**
-     * @brief Whether this connection was identified as coming through a trusted proxy.
+     * @brief Get the ip of the peer the connection was accepted from.
      *
-     * @return true if the connection is a proxy connection.
+     * @return The ip of the peer.
      */
-    [[nodiscard]] bool
-    isProxyConnection() const
+    [[nodiscard]] std::string const&
+    connectionIp() const
     {
-        return isProxyConnection_;
+        return connectionIp_;
     }
 
     /**
@@ -97,17 +86,13 @@ public:
 
     /**
      * @brief Set the isAdmin field.
-     * @note This function is lazy, it will update isAdmin only if it is not set yet.
      *
-     * @tparam T The invocable type of the function to call to set the isAdmin.
-     * @param setter The function to call to set the isAdmin.
+     * @param isAdmin Whether the client is an admin.
      */
-    template <std::invocable T>
     void
-    setIsAdmin(T&& setter)
+    setIsAdmin(bool isAdmin)
     {
-        if (not isAdmin_.has_value())
-            isAdmin_ = setter();
+        isAdmin_ = isAdmin;
     }
 };
 

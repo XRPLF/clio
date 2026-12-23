@@ -397,27 +397,14 @@ ConnectionHandler::handleRequest(
 void
 ConnectionHandler::resolveClientIp(Connection& connection, Request const& request) const
 {
-    auto const updateIp = [&](std::string newIp) {
-        if (newIp == connection.ip())
-            return;
-        LOG(log_.info()) << connection.tag()
-                         << "Detected a forwarded request from proxy. Resolved client ip: "
-                         << newIp;
-        onIpChangeHook_(connection.ip(), newIp);
-        connection.setIp(std::move(newIp));
-    };
+    auto newIp = proxyIpResolver_.resolveClientIp(connection.connectionIp(), request.httpHeaders())
+                     .value_or(connection.connectionIp());
+    if (newIp == connection.ip())
+        return;
 
-    if (connection.isProxyConnection()) {
-        if (auto resolvedIp = ProxyIpResolver::extractClientIp(request.httpHeaders());
-            resolvedIp.has_value())
-            updateIp(std::move(*resolvedIp));
-    } else if (
-        auto resolvedIp = proxyIpResolver_.resolveClientIp(connection.ip(), request.httpHeaders());
-        resolvedIp.has_value()
-    ) {
-        updateIp(std::move(*resolvedIp));
-        connection.markAsProxyConnection();
-    }
+    LOG(log_.info()) << connection.tag() << "Resolved client ip: " << newIp;
+    onIpChangeHook_(connection.ip(), newIp);
+    connection.setIp(std::move(newIp));
 }
 
 }  // namespace web::ng::impl
