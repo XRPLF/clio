@@ -22,7 +22,7 @@ TEST_F(ResponseExpirationCacheTests, PutAndGetNotExpired)
     cache_.put("key", bareRequest_, object_);
     auto result = cache_.get("key", bareRequest_);
     ASSERT_TRUE(result.has_value());
-    EXPECT_EQ(*result, object_);  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_EQ(*result, object_);
     result = cache_.get("key2", bareRequest_);
     ASSERT_FALSE(result.has_value());
 
@@ -57,7 +57,7 @@ TEST_F(ResponseExpirationCacheTests, BareRequestCommandOnlyIsCached)
     cache_.put("key", req, object_);
     auto const result = cache_.get("key", req);
     ASSERT_TRUE(result.has_value());
-    EXPECT_EQ(*result, object_);  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_EQ(*result, object_);
 }
 
 TEST_F(ResponseExpirationCacheTests, BareRequestWithIdIsCached)
@@ -66,7 +66,7 @@ TEST_F(ResponseExpirationCacheTests, BareRequestWithIdIsCached)
     cache_.put("key", req, object_);
     auto const result = cache_.get("key", req);
     ASSERT_TRUE(result.has_value());
-    EXPECT_EQ(*result, object_);  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_EQ(*result, object_);
 }
 
 TEST_F(ResponseExpirationCacheTests, BareRequestMethodAndIdIsCached)
@@ -75,7 +75,7 @@ TEST_F(ResponseExpirationCacheTests, BareRequestMethodAndIdIsCached)
     cache_.put("key", req, object_);
     auto const result = cache_.get("key", req);
     ASSERT_TRUE(result.has_value());
-    EXPECT_EQ(*result, object_);  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_EQ(*result, object_);
 }
 
 TEST_F(ResponseExpirationCacheTests, NonBareGetReturnNulloptAfterBarePut)
@@ -110,5 +110,5 @@ TEST_F(ResponseExpirationCacheTests, BareRequestIdOnlyIsCached)
     cache_.put("key", req, object_);
     auto const result = cache_.get("key", req);
     ASSERT_TRUE(result.has_value());
-    EXPECT_EQ(*result, object_);  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_EQ(*result, object_);
 }
