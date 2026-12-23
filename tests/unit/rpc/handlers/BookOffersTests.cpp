@@ -17,6 +17,7 @@
 #include <gtest/gtest.h>
 #include <xrpl/basics/Blob.h>
 #include <xrpl/basics/base_uint.h>
+#include <xrpl/basics/strHex.h>
 #include <xrpl/protocol/AccountID.h>
 #include <xrpl/protocol/Asset.h>
 #include <xrpl/protocol/Indexes.h>
@@ -1966,12 +1967,12 @@ TEST_F(RPCBookOffersHandlerTest, MPTGetsEmptyBook)
     ON_CALL(*backend_, doFetchSuccessorKey(mptBookBase, seq, _))
         .WillByDefault(Return(std::optional<xrpl::uint256>{}));
 
-    // Global-freeze and transfer-rate both look up the issuer's account (book.out.getIssuer()),
-    // matching xrpld's getBookPage; the two lookups hit the same issuer-account key. The XRP
-    // side (taker_pays) returns immediately without a backend call.
-    auto const mptIssuerAccountKey = xrpl::keylet::account(mptIssue.getIssuer()).key;
+    // Global-freeze and transfer-rate both look up the MPTokenIssuance object, matching xrpld's
+    // getBookPage; the two lookups hit the same issuance key. The XRP side (taker_pays) returns
+    // immediately without a backend call.
+    auto const mptIssuanceKey = xrpl::keylet::mptokenIssuance(mptid).key;
     EXPECT_CALL(*backend_, doFetchLedgerObject).Times(2);
-    ON_CALL(*backend_, doFetchLedgerObject(mptIssuerAccountKey, seq, _))
+    ON_CALL(*backend_, doFetchLedgerObject(mptIssuanceKey, seq, _))
         .WillByDefault(Return(std::optional<xrpl::Blob>{}));
 
     // No offers in the book → doFetchLedgerObjects is NOT called
@@ -2005,8 +2006,8 @@ TEST_F(RPCBookOffersHandlerTest, MPTGetsEmptyBook)
 // Standalone MPT test: an offer selling MPT (taker_gets) for XRP (taker_pays) where the
 // offer owner holds an MPToken balance. Exercises the MPT funding path in postProcessOrderBook:
 // accountHoldsMPT reads the owner's sfMPTAmount and the multiply uses saTakerPays.asset().
-// Global-freeze and transfer-rate follow xrpld and look up the issuer's account (absent here,
-// so no freeze and a parity rate).
+// Global-freeze and transfer-rate follow xrpld and look up the MPTokenIssuance (unlocked, no
+// transfer fee here).
 TEST_F(RPCBookOffersHandlerTest, MPTGetsFundedOffer)
 {
     constexpr auto kMptIssuanceId = "000004C463C52827307480341125DA0577DEFC38405DBADD";
@@ -2192,5 +2193,632 @@ TEST_F(RPCBookOffersHandlerTest, MPTGetsUnauthorizedOfferUnfunded)
         EXPECT_EQ(offerJson.at("owner_funds").as_string(), "0");
         ASSERT_TRUE(offerJson.contains("taker_gets_funded"));
         EXPECT_EQ(offerJson.at("taker_gets_funded").as_object().at("value").as_string(), "0");
+    });
+}
+
+// Regression test for #3308: MPT book_offers must read TransferFee from MPTokenIssuance,
+// ignoring the issuer AccountRoot's sfTransferRate.
+TEST_F(RPCBookOffersHandlerTest, MPTGetsTransferFeeFromIssuanceIgnoresAccountTransferRate)
+{
+    auto const seq = 300u;
+    auto const issuer = getAccountIdWithString(kAccount);
+    auto const owner = getAccountIdWithString(kAccount2);
+    auto const mptid = xrpl::makeMptID(2, issuer);
+    auto const mptIssuanceIdHex = xrpl::strHex(mptid);
+    xrpl::MPTIssue const mptIssue{mptid};
+    xrpl::Asset const mptAsset{mptIssue};
+    xrpl::Asset const xrpAsset{xrpl::xrpIssue()};
+    auto const mptBook = rpc::parseBook(xrpAsset, mptAsset, std::nullopt).value();
+    auto const mptBookBase = getBookBase(mptBook);
+
+    // Exact #3308 repro: TakerGets = 1000 MPT, TakerPays = 500 drops (quality = 0.5).
+    auto const saTakerGets = xrpl::STAmount(mptIssue, 1000);
+    auto const saTakerPays = xrpl::STAmount(500);
+    auto const bookDir =
+        xrpl::keylet::quality(
+            xrpl::Keylet{xrpl::ltDIR_NODE, mptBookBase}, xrpl::getRate(saTakerGets, saTakerPays)
+        )
+            .key;
+
+    EXPECT_CALL(*backend_, fetchLedgerBySequence).Times(1);
+    ON_CALL(*backend_, fetchLedgerBySequence(seq, _))
+        .WillByDefault(Return(createLedgerHeader(kLedgerHash, seq)));
+
+    xrpl::STObject offer(xrpl::sfLedgerEntry);
+    offer.setFieldU16(xrpl::sfLedgerEntryType, xrpl::ltOFFER);
+    offer.setAccountID(xrpl::sfAccount, owner);
+    offer.setFieldU32(xrpl::sfSequence, 0);
+    offer.setFieldU32(xrpl::sfFlags, 0);
+    offer.setFieldAmount(xrpl::sfTakerGets, saTakerGets);
+    offer.setFieldAmount(xrpl::sfTakerPays, saTakerPays);
+    offer.setFieldH256(xrpl::sfBookDirectory, bookDir);
+    offer.setFieldU64(xrpl::sfBookNode, 0);
+    offer.setFieldU64(xrpl::sfOwnerNode, 0);
+    offer.setFieldH256(xrpl::sfPreviousTxnID, xrpl::uint256{});
+    offer.setFieldU32(xrpl::sfPreviousTxnLgrSeq, 0);
+
+    EXPECT_CALL(*backend_, doFetchSuccessorKey).Times(2);
+    ON_CALL(*backend_, doFetchSuccessorKey(mptBookBase, seq, _)).WillByDefault(Return(bookDir));
+    ON_CALL(*backend_, doFetchSuccessorKey(bookDir, seq, _))
+        .WillByDefault(Return(std::optional<xrpl::uint256>{}));
+
+    auto const mptIssuanceKey = xrpl::keylet::mptokenIssuance(mptid).key;
+    auto const mptokenKey = xrpl::keylet::mptoken(mptid, owner).key;
+    auto const issuerAccountKey = xrpl::keylet::account(issuer).key;
+
+    // MPTokenIssuance has TransferFee = 1000 (1% -> rate 1.01), not locked.
+    // Issuer AccountRoot has TransferRate = 2_000_000_000 (2x) which MUST be ignored for MPT.
+    auto const mptIssuanceObject =
+        createMptIssuanceObject(kAccount, 2, std::nullopt, 0, 1000, /*transferFee=*/1000)
+            .getSerializer()
+            .peekData();
+    auto const mptokenObject =
+        createMpTokenObject(kAccount2, mptid, 1000).getSerializer().peekData();
+    auto const issuerAccountObject =
+        createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2, kTransferRateX2)
+            .getSerializer()
+            .peekData();
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject).Times(testing::AtLeast(1));
+    ON_CALL(*backend_, doFetchLedgerObject(bookDir, seq, _))
+        .WillByDefault(Return(
+            createOwnerDirLedgerObject({xrpl::uint256{kIndex2}}, kIndex1).getSerializer().peekData()
+        ));
+    ON_CALL(*backend_, doFetchLedgerObject(mptIssuanceKey, seq, _))
+        .WillByDefault(Return(mptIssuanceObject));
+    ON_CALL(*backend_, doFetchLedgerObject(mptokenKey, seq, _))
+        .WillByDefault(Return(mptokenObject));
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, seq, _))
+        .WillByDefault(Return(issuerAccountObject));
+
+    std::vector<Blob> const bbs{offer.getSerializer().peekData()};
+    ON_CALL(*backend_, doFetchLedgerObjects).WillByDefault(Return(bbs));
+    EXPECT_CALL(*backend_, doFetchLedgerObjects).Times(1);
+
+    auto const kInput = boost::json::parse(
+        fmt::format(
+            R"JSON({{
+                "taker_gets": {{
+                    "mpt_issuance_id": "{}"
+                }},
+                "taker_pays": {{
+                    "currency": "XRP"
+                }}
+            }})JSON",
+            mptIssuanceIdHex
+        )
+    );
+
+    auto const handler = AnyHandler{BookOffersHandler{backend_, mockAmendmentCenterPtr_}};
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const output = handler.process(kInput, Context{.yield = yield});
+        ASSERT_TRUE(output);
+        auto const& offers = output.result.value().as_object().at("offers").as_array();
+        ASSERT_EQ(offers.size(), 1u);
+        auto const& offerJson = offers.at(0).as_object();
+        EXPECT_EQ(offerJson.at("owner_funds").as_string(), "1000");
+        ASSERT_TRUE(offerJson.contains("taker_gets_funded"));
+        EXPECT_EQ(offerJson.at("taker_gets_funded").as_object().at("value").as_string(), "990");
+        ASSERT_TRUE(offerJson.contains("taker_pays_funded"));
+        EXPECT_EQ(offerJson.at("taker_pays_funded").as_string(), "495");
+    });
+}
+
+// Regression test for #3308: Issuer AccountRoot lsfGlobalFreeze must NOT freeze an MPT book
+// when the MPTokenIssuance itself is not locked.
+TEST_F(RPCBookOffersHandlerTest, MPTGetsUnlockedIssuanceIgnoresAccountGlobalFreeze)
+{
+    auto const seq = 300u;
+    auto const issuer = getAccountIdWithString(kAccount);
+    auto const owner = getAccountIdWithString(kAccount2);
+    auto const mptid = xrpl::makeMptID(2, issuer);
+    auto const mptIssuanceIdHex = xrpl::strHex(mptid);
+    xrpl::MPTIssue const mptIssue{mptid};
+    xrpl::Asset const mptAsset{mptIssue};
+    xrpl::Asset const xrpAsset{xrpl::xrpIssue()};
+    auto const mptBook = rpc::parseBook(xrpAsset, mptAsset, std::nullopt).value();
+    auto const mptBookBase = getBookBase(mptBook);
+
+    auto const saTakerGets = xrpl::STAmount(mptIssue, 1000);
+    auto const saTakerPays = xrpl::STAmount(500);
+    auto const bookDir =
+        xrpl::keylet::quality(
+            xrpl::Keylet{xrpl::ltDIR_NODE, mptBookBase}, xrpl::getRate(saTakerGets, saTakerPays)
+        )
+            .key;
+
+    EXPECT_CALL(*backend_, fetchLedgerBySequence).Times(1);
+    ON_CALL(*backend_, fetchLedgerBySequence(seq, _))
+        .WillByDefault(Return(createLedgerHeader(kLedgerHash, seq)));
+
+    xrpl::STObject offer(xrpl::sfLedgerEntry);
+    offer.setFieldU16(xrpl::sfLedgerEntryType, xrpl::ltOFFER);
+    offer.setAccountID(xrpl::sfAccount, owner);
+    offer.setFieldU32(xrpl::sfSequence, 0);
+    offer.setFieldU32(xrpl::sfFlags, 0);
+    offer.setFieldAmount(xrpl::sfTakerGets, saTakerGets);
+    offer.setFieldAmount(xrpl::sfTakerPays, saTakerPays);
+    offer.setFieldH256(xrpl::sfBookDirectory, bookDir);
+    offer.setFieldU64(xrpl::sfBookNode, 0);
+    offer.setFieldU64(xrpl::sfOwnerNode, 0);
+    offer.setFieldH256(xrpl::sfPreviousTxnID, xrpl::uint256{});
+    offer.setFieldU32(xrpl::sfPreviousTxnLgrSeq, 0);
+
+    EXPECT_CALL(*backend_, doFetchSuccessorKey).Times(2);
+    ON_CALL(*backend_, doFetchSuccessorKey(mptBookBase, seq, _)).WillByDefault(Return(bookDir));
+    ON_CALL(*backend_, doFetchSuccessorKey(bookDir, seq, _))
+        .WillByDefault(Return(std::optional<xrpl::uint256>{}));
+
+    auto const mptIssuanceKey = xrpl::keylet::mptokenIssuance(mptid).key;
+    auto const mptokenKey = xrpl::keylet::mptoken(mptid, owner).key;
+    auto const issuerAccountKey = xrpl::keylet::account(issuer).key;
+
+    // Issuance is NOT locked and has no transfer fee; AccountRoot has lsfGlobalFreeze set.
+    auto const mptIssuanceObject =
+        createMptIssuanceObject(kAccount, 2, std::nullopt, 0, 1000).getSerializer().peekData();
+    auto const mptokenObject =
+        createMpTokenObject(kAccount2, mptid, 1000).getSerializer().peekData();
+    auto const issuerAccountObject =
+        createAccountRootObject(kAccount, xrpl::lsfGlobalFreeze, 2, 200, 2, kIndex1, 2)
+            .getSerializer()
+            .peekData();
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject).Times(testing::AtLeast(1));
+    ON_CALL(*backend_, doFetchLedgerObject(bookDir, seq, _))
+        .WillByDefault(Return(
+            createOwnerDirLedgerObject({xrpl::uint256{kIndex2}}, kIndex1).getSerializer().peekData()
+        ));
+    ON_CALL(*backend_, doFetchLedgerObject(mptIssuanceKey, seq, _))
+        .WillByDefault(Return(mptIssuanceObject));
+    ON_CALL(*backend_, doFetchLedgerObject(mptokenKey, seq, _))
+        .WillByDefault(Return(mptokenObject));
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, seq, _))
+        .WillByDefault(Return(issuerAccountObject));
+
+    std::vector<Blob> const bbs{offer.getSerializer().peekData()};
+    ON_CALL(*backend_, doFetchLedgerObjects).WillByDefault(Return(bbs));
+    EXPECT_CALL(*backend_, doFetchLedgerObjects).Times(1);
+
+    auto const kInput = boost::json::parse(
+        fmt::format(
+            R"JSON({{
+                "taker_gets": {{
+                    "mpt_issuance_id": "{}"
+                }},
+                "taker_pays": {{
+                    "currency": "XRP"
+                }}
+            }})JSON",
+            mptIssuanceIdHex
+        )
+    );
+
+    auto const handler = AnyHandler{BookOffersHandler{backend_, mockAmendmentCenterPtr_}};
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const output = handler.process(kInput, Context{.yield = yield});
+        ASSERT_TRUE(output);
+        auto const& offers = output.result.value().as_object().at("offers").as_array();
+        ASSERT_EQ(offers.size(), 1u);
+        auto const& offerJson = offers.at(0).as_object();
+        EXPECT_EQ(offerJson.at("owner_funds").as_string(), "1000");
+        EXPECT_FALSE(offerJson.contains("taker_gets_funded"));
+        EXPECT_FALSE(offerJson.contains("taker_pays_funded"));
+    });
+}
+
+// Regression test for #3308: Locked MPTokenIssuance on taker_pays (book.in) must mark offers
+// unfunded even when taker_gets is XRP and AccountRoot has no lsfGlobalFreeze.
+TEST_F(RPCBookOffersHandlerTest, MPTPaysLockedIssuanceMarksOfferUnfunded)
+{
+    auto const seq = 300u;
+    auto const issuer = getAccountIdWithString(kAccount);
+    auto const owner = getAccountIdWithString(kAccount2);
+    auto const mptid = xrpl::makeMptID(2, issuer);
+    auto const mptIssuanceIdHex = xrpl::strHex(mptid);
+    xrpl::MPTIssue const mptIssue{mptid};
+    xrpl::Asset const mptAsset{mptIssue};
+    xrpl::Asset const xrpAsset{xrpl::xrpIssue()};
+    auto const mptBook = rpc::parseBook(mptAsset, xrpAsset, std::nullopt).value();
+    auto const mptBookBase = getBookBase(mptBook);
+
+    auto const saTakerGets = xrpl::STAmount(100);
+    auto const saTakerPays = xrpl::STAmount(mptIssue, 50);
+    auto const bookDir =
+        xrpl::keylet::quality(
+            xrpl::Keylet{xrpl::ltDIR_NODE, mptBookBase}, xrpl::getRate(saTakerGets, saTakerPays)
+        )
+            .key;
+
+    EXPECT_CALL(*backend_, fetchLedgerBySequence).Times(1);
+    ON_CALL(*backend_, fetchLedgerBySequence(seq, _))
+        .WillByDefault(Return(createLedgerHeader(kLedgerHash, seq)));
+
+    xrpl::STObject offer(xrpl::sfLedgerEntry);
+    offer.setFieldU16(xrpl::sfLedgerEntryType, xrpl::ltOFFER);
+    offer.setAccountID(xrpl::sfAccount, owner);
+    offer.setFieldU32(xrpl::sfSequence, 0);
+    offer.setFieldU32(xrpl::sfFlags, 0);
+    offer.setFieldAmount(xrpl::sfTakerGets, saTakerGets);
+    offer.setFieldAmount(xrpl::sfTakerPays, saTakerPays);
+    offer.setFieldH256(xrpl::sfBookDirectory, bookDir);
+    offer.setFieldU64(xrpl::sfBookNode, 0);
+    offer.setFieldU64(xrpl::sfOwnerNode, 0);
+    offer.setFieldH256(xrpl::sfPreviousTxnID, xrpl::uint256{});
+    offer.setFieldU32(xrpl::sfPreviousTxnLgrSeq, 0);
+
+    EXPECT_CALL(*backend_, doFetchSuccessorKey).Times(2);
+    ON_CALL(*backend_, doFetchSuccessorKey(mptBookBase, seq, _)).WillByDefault(Return(bookDir));
+    ON_CALL(*backend_, doFetchSuccessorKey(bookDir, seq, _))
+        .WillByDefault(Return(std::optional<xrpl::uint256>{}));
+
+    auto const mptIssuanceKey = xrpl::keylet::mptokenIssuance(mptid).key;
+    auto const ownerAccountKey = xrpl::keylet::account(owner).key;
+    auto const issuerAccountKey = xrpl::keylet::account(issuer).key;
+    auto const feeKey = xrpl::keylet::feeSettings().key;
+
+    auto const mptIssuanceObject =
+        createMptIssuanceObject(kAccount, 2, std::nullopt, xrpl::lsfMPTLocked)
+            .getSerializer()
+            .peekData();
+    auto const ownerAccountObject =
+        createAccountRootObject(kAccount2, 0, 2, 1000, 0, kIndex1, 2).getSerializer().peekData();
+    auto const issuerAccountObject =
+        createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2).getSerializer().peekData();
+    auto const feeObject = createLegacyFeeSettingBlob(1, 2, 3, 4, 0);
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject).Times(testing::AtLeast(1));
+    ON_CALL(*backend_, doFetchLedgerObject(bookDir, seq, _))
+        .WillByDefault(Return(
+            createOwnerDirLedgerObject({xrpl::uint256{kIndex2}}, kIndex1).getSerializer().peekData()
+        ));
+    ON_CALL(*backend_, doFetchLedgerObject(mptIssuanceKey, seq, _))
+        .WillByDefault(Return(mptIssuanceObject));
+    ON_CALL(*backend_, doFetchLedgerObject(ownerAccountKey, seq, _))
+        .WillByDefault(Return(ownerAccountObject));
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, seq, _))
+        .WillByDefault(Return(issuerAccountObject));
+    ON_CALL(*backend_, doFetchLedgerObject(feeKey, seq, _)).WillByDefault(Return(feeObject));
+
+    std::vector<Blob> const bbs{offer.getSerializer().peekData()};
+    ON_CALL(*backend_, doFetchLedgerObjects).WillByDefault(Return(bbs));
+    EXPECT_CALL(*backend_, doFetchLedgerObjects).Times(1);
+
+    auto const kInput = boost::json::parse(
+        fmt::format(
+            R"JSON({{
+                "taker_gets": {{
+                    "currency": "XRP"
+                }},
+                "taker_pays": {{
+                    "mpt_issuance_id": "{}"
+                }}
+            }})JSON",
+            mptIssuanceIdHex
+        )
+    );
+
+    auto const handler = AnyHandler{BookOffersHandler{backend_, mockAmendmentCenterPtr_}};
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const output = handler.process(kInput, Context{.yield = yield});
+        ASSERT_TRUE(output);
+        auto const& offers = output.result.value().as_object().at("offers").as_array();
+        ASSERT_EQ(offers.size(), 1u);
+        auto const& offerJson = offers.at(0).as_object();
+        EXPECT_EQ(offerJson.at("owner_funds").as_string(), "0");
+        ASSERT_TRUE(offerJson.contains("taker_gets_funded"));
+        EXPECT_EQ(offerJson.at("taker_gets_funded").as_string(), "0");
+    });
+}
+
+// Regression test for #3308: Missing MPTokenIssuance defaults to unlocked and parity rate,
+// ignoring issuer AccountRoot lsfGlobalFreeze and sfTransferRate.
+TEST_F(RPCBookOffersHandlerTest, MPTGetsMissingIssuanceDefaultsToUnlockedParityRate)
+{
+    auto const seq = 300u;
+    auto const issuer = getAccountIdWithString(kAccount);
+    auto const owner = getAccountIdWithString(kAccount2);
+    auto const mptid = xrpl::makeMptID(2, issuer);
+    auto const mptIssuanceIdHex = xrpl::strHex(mptid);
+    xrpl::MPTIssue const mptIssue{mptid};
+    xrpl::Asset const mptAsset{mptIssue};
+    xrpl::Asset const xrpAsset{xrpl::xrpIssue()};
+    auto const mptBook = rpc::parseBook(xrpAsset, mptAsset, std::nullopt).value();
+    auto const mptBookBase = getBookBase(mptBook);
+
+    auto const saTakerGets = xrpl::STAmount(mptIssue, 10);
+    auto const saTakerPays = xrpl::STAmount(20);
+    auto const bookDir =
+        xrpl::keylet::quality(
+            xrpl::Keylet{xrpl::ltDIR_NODE, mptBookBase}, xrpl::getRate(saTakerGets, saTakerPays)
+        )
+            .key;
+
+    EXPECT_CALL(*backend_, fetchLedgerBySequence).Times(1);
+    ON_CALL(*backend_, fetchLedgerBySequence(seq, _))
+        .WillByDefault(Return(createLedgerHeader(kLedgerHash, seq)));
+
+    xrpl::STObject offer(xrpl::sfLedgerEntry);
+    offer.setFieldU16(xrpl::sfLedgerEntryType, xrpl::ltOFFER);
+    offer.setAccountID(xrpl::sfAccount, owner);
+    offer.setFieldU32(xrpl::sfSequence, 0);
+    offer.setFieldU32(xrpl::sfFlags, 0);
+    offer.setFieldAmount(xrpl::sfTakerGets, saTakerGets);
+    offer.setFieldAmount(xrpl::sfTakerPays, saTakerPays);
+    offer.setFieldH256(xrpl::sfBookDirectory, bookDir);
+    offer.setFieldU64(xrpl::sfBookNode, 0);
+    offer.setFieldU64(xrpl::sfOwnerNode, 0);
+    offer.setFieldH256(xrpl::sfPreviousTxnID, xrpl::uint256{});
+    offer.setFieldU32(xrpl::sfPreviousTxnLgrSeq, 0);
+
+    EXPECT_CALL(*backend_, doFetchSuccessorKey).Times(2);
+    ON_CALL(*backend_, doFetchSuccessorKey(mptBookBase, seq, _)).WillByDefault(Return(bookDir));
+    ON_CALL(*backend_, doFetchSuccessorKey(bookDir, seq, _))
+        .WillByDefault(Return(std::optional<xrpl::uint256>{}));
+
+    auto const mptIssuanceKey = xrpl::keylet::mptokenIssuance(mptid).key;
+    auto const mptokenKey = xrpl::keylet::mptoken(mptid, owner).key;
+    auto const issuerAccountKey = xrpl::keylet::account(issuer).key;
+
+    auto const mptokenObject = createMpTokenObject(kAccount2, mptid, 10).getSerializer().peekData();
+    auto const issuerAccountObject =
+        createAccountRootObject(
+            kAccount, xrpl::lsfGlobalFreeze, 2, 200, 2, kIndex1, 2, kTransferRateX2
+        )
+            .getSerializer()
+            .peekData();
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject).Times(testing::AtLeast(1));
+    ON_CALL(*backend_, doFetchLedgerObject(bookDir, seq, _))
+        .WillByDefault(Return(
+            createOwnerDirLedgerObject({xrpl::uint256{kIndex2}}, kIndex1).getSerializer().peekData()
+        ));
+    ON_CALL(*backend_, doFetchLedgerObject(mptIssuanceKey, seq, _))
+        .WillByDefault(Return(std::optional<xrpl::Blob>{}));
+    ON_CALL(*backend_, doFetchLedgerObject(mptokenKey, seq, _))
+        .WillByDefault(Return(mptokenObject));
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, seq, _))
+        .WillByDefault(Return(issuerAccountObject));
+
+    std::vector<Blob> const bbs{offer.getSerializer().peekData()};
+    ON_CALL(*backend_, doFetchLedgerObjects).WillByDefault(Return(bbs));
+    EXPECT_CALL(*backend_, doFetchLedgerObjects).Times(1);
+
+    auto const kInput = boost::json::parse(
+        fmt::format(
+            R"JSON({{
+                "taker_gets": {{
+                    "mpt_issuance_id": "{}"
+                }},
+                "taker_pays": {{
+                    "currency": "XRP"
+                }}
+            }})JSON",
+            mptIssuanceIdHex
+        )
+    );
+
+    auto const handler = AnyHandler{BookOffersHandler{backend_, mockAmendmentCenterPtr_}};
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const output = handler.process(kInput, Context{.yield = yield});
+        ASSERT_TRUE(output);
+        auto const& offers = output.result.value().as_object().at("offers").as_array();
+        ASSERT_EQ(offers.size(), 1u);
+        auto const& offerJson = offers.at(0).as_object();
+        EXPECT_EQ(offerJson.at("owner_funds").as_string(), "10");
+        EXPECT_FALSE(offerJson.contains("taker_gets_funded"));
+        EXPECT_FALSE(offerJson.contains("taker_pays_funded"));
+    });
+}
+
+// Regression test for #3308: MPT issuer's own offer is treated as fully funded regardless of
+// issuance transfer fee or lock status.
+TEST_F(RPCBookOffersHandlerTest, MPTGetsIssuerOwnOffer)
+{
+    auto const seq = 300u;
+    auto const issuer = getAccountIdWithString(kAccount);
+    auto const mptid = xrpl::makeMptID(2, issuer);
+    auto const mptIssuanceIdHex = xrpl::strHex(mptid);
+    xrpl::MPTIssue const mptIssue{mptid};
+    xrpl::Asset const mptAsset{mptIssue};
+    xrpl::Asset const xrpAsset{xrpl::xrpIssue()};
+    auto const mptBook = rpc::parseBook(xrpAsset, mptAsset, std::nullopt).value();
+    auto const mptBookBase = getBookBase(mptBook);
+
+    auto const saTakerGets = xrpl::STAmount(mptIssue, 1000);
+    auto const saTakerPays = xrpl::STAmount(500);
+    auto const bookDir =
+        xrpl::keylet::quality(
+            xrpl::Keylet{xrpl::ltDIR_NODE, mptBookBase}, xrpl::getRate(saTakerGets, saTakerPays)
+        )
+            .key;
+
+    EXPECT_CALL(*backend_, fetchLedgerBySequence).Times(1);
+    ON_CALL(*backend_, fetchLedgerBySequence(seq, _))
+        .WillByDefault(Return(createLedgerHeader(kLedgerHash, seq)));
+
+    xrpl::STObject offer(xrpl::sfLedgerEntry);
+    offer.setFieldU16(xrpl::sfLedgerEntryType, xrpl::ltOFFER);
+    offer.setAccountID(xrpl::sfAccount, issuer);
+    offer.setFieldU32(xrpl::sfSequence, 0);
+    offer.setFieldU32(xrpl::sfFlags, 0);
+    offer.setFieldAmount(xrpl::sfTakerGets, saTakerGets);
+    offer.setFieldAmount(xrpl::sfTakerPays, saTakerPays);
+    offer.setFieldH256(xrpl::sfBookDirectory, bookDir);
+    offer.setFieldU64(xrpl::sfBookNode, 0);
+    offer.setFieldU64(xrpl::sfOwnerNode, 0);
+    offer.setFieldH256(xrpl::sfPreviousTxnID, xrpl::uint256{});
+    offer.setFieldU32(xrpl::sfPreviousTxnLgrSeq, 0);
+
+    EXPECT_CALL(*backend_, doFetchSuccessorKey).Times(2);
+    ON_CALL(*backend_, doFetchSuccessorKey(mptBookBase, seq, _)).WillByDefault(Return(bookDir));
+    ON_CALL(*backend_, doFetchSuccessorKey(bookDir, seq, _))
+        .WillByDefault(Return(std::optional<xrpl::uint256>{}));
+
+    auto const mptIssuanceKey = xrpl::keylet::mptokenIssuance(mptid).key;
+    auto const mptIssuanceObject =
+        createMptIssuanceObject(
+            kAccount, 2, std::nullopt, xrpl::lsfMPTLocked, 0, /*transferFee=*/1000
+        )
+            .getSerializer()
+            .peekData();
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject).Times(testing::AtLeast(1));
+    ON_CALL(*backend_, doFetchLedgerObject(bookDir, seq, _))
+        .WillByDefault(Return(
+            createOwnerDirLedgerObject({xrpl::uint256{kIndex2}}, kIndex1).getSerializer().peekData()
+        ));
+    ON_CALL(*backend_, doFetchLedgerObject(mptIssuanceKey, seq, _))
+        .WillByDefault(Return(mptIssuanceObject));
+
+    std::vector<Blob> const bbs{offer.getSerializer().peekData()};
+    ON_CALL(*backend_, doFetchLedgerObjects).WillByDefault(Return(bbs));
+    EXPECT_CALL(*backend_, doFetchLedgerObjects).Times(1);
+
+    auto const kInput = boost::json::parse(
+        fmt::format(
+            R"JSON({{
+                "taker_gets": {{
+                    "mpt_issuance_id": "{}"
+                }},
+                "taker_pays": {{
+                    "currency": "XRP"
+                }}
+            }})JSON",
+            mptIssuanceIdHex
+        )
+    );
+
+    auto const handler = AnyHandler{BookOffersHandler{backend_, mockAmendmentCenterPtr_}};
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const output = handler.process(kInput, Context{.yield = yield});
+        ASSERT_TRUE(output);
+        auto const& offers = output.result.value().as_object().at("offers").as_array();
+        ASSERT_EQ(offers.size(), 1u);
+        auto const& offerJson = offers.at(0).as_object();
+        EXPECT_EQ(offerJson.at("owner_funds").as_string(), "1000");
+        EXPECT_FALSE(offerJson.contains("taker_gets_funded"));
+        EXPECT_FALSE(offerJson.contains("taker_pays_funded"));
+    });
+}
+
+// Regression test for #3308 + xrpld mulRatio parity: large MPT balance (> 1.8e17) with a transfer
+// fee must not overflow (as xrpl::divide does), and multi-offer running balance must round the
+// fee-grossed MPT cost upward to match xrpld's getBookPage.
+TEST_F(RPCBookOffersHandlerTest, MPTGetsLargeBalanceTransferFeeAndMultiOfferRounding)
+{
+    auto const seq = 300u;
+    auto const issuer = getAccountIdWithString(kAccount);
+    auto const owner = getAccountIdWithString(kAccount2);
+    auto const mptid = xrpl::makeMptID(2, issuer);
+    auto const mptIssuanceIdHex = xrpl::strHex(mptid);
+    xrpl::MPTIssue const mptIssue{mptid};
+    xrpl::Asset const mptAsset{mptIssue};
+    xrpl::Asset const xrpAsset{xrpl::xrpIssue()};
+    auto const mptBook = rpc::parseBook(xrpAsset, mptAsset, std::nullopt).value();
+    auto const mptBookBase = getBookBase(mptBook);
+
+    // Balance = 1e18 (> 1.8e17 where xrpl::divide throws uint64 overflow).
+    // Offer 1 sells 1000 MPT, Offer 2 sells 1e18 MPT.
+    // TransferFee = 1001 (1.001%, rate = 1.01001), chosen so Offer 1's cost is fractional:
+    //   Offer 1: funded = 1000, owner pays ceil(1000 * 1.01001) = ceil(1010.01) = 1011 ->
+    //   remaining = 999999999999998989. Offer 2: limit = floor(999999999999998989 * 1e9 /
+    //   1.01001e9) = 990089207037553082.
+    //   If the grossed amount were rounded down instead (1010), remaining would be
+    //   999999999999998990 and Offer 2's limit would be 990089207037553083.
+    constexpr std::uint64_t kLargeBalance = 1'000'000'000'000'000'000ULL;
+    // Use quality = 1/1000 so 1e18 * quality = 1e15 drops (within XRP max 1e17 drops).
+    auto const saGets1 = xrpl::STAmount(mptIssue, 1000);
+    auto const saPays1 = xrpl::STAmount(1);
+    auto const saGets2 = xrpl::STAmount(mptIssue, kLargeBalance);
+    auto const saPays2 = xrpl::STAmount(1'000'000'000'000'000ULL);
+    auto const bookDir =
+        xrpl::keylet::quality(
+            xrpl::Keylet{xrpl::ltDIR_NODE, mptBookBase}, xrpl::getRate(saGets1, saPays1)
+        )
+            .key;
+
+    EXPECT_CALL(*backend_, fetchLedgerBySequence).Times(1);
+    ON_CALL(*backend_, fetchLedgerBySequence(seq, _))
+        .WillByDefault(Return(createLedgerHeader(kLedgerHash, seq)));
+
+    auto makeOffer = [&](xrpl::STAmount const& gets, xrpl::STAmount const& pays, std::uint32_t s) {
+        xrpl::STObject offer(xrpl::sfLedgerEntry);
+        offer.setFieldU16(xrpl::sfLedgerEntryType, xrpl::ltOFFER);
+        offer.setAccountID(xrpl::sfAccount, owner);
+        offer.setFieldU32(xrpl::sfSequence, s);
+        offer.setFieldU32(xrpl::sfFlags, 0);
+        offer.setFieldAmount(xrpl::sfTakerGets, gets);
+        offer.setFieldAmount(xrpl::sfTakerPays, pays);
+        offer.setFieldH256(xrpl::sfBookDirectory, bookDir);
+        offer.setFieldU64(xrpl::sfBookNode, 0);
+        offer.setFieldU64(xrpl::sfOwnerNode, 0);
+        offer.setFieldH256(xrpl::sfPreviousTxnID, xrpl::uint256{});
+        offer.setFieldU32(xrpl::sfPreviousTxnLgrSeq, 0);
+        return offer;
+    };
+
+    auto const offer1 = makeOffer(saGets1, saPays1, 1);
+    auto const offer2 = makeOffer(saGets2, saPays2, 2);
+
+    EXPECT_CALL(*backend_, doFetchSuccessorKey).Times(2);
+    ON_CALL(*backend_, doFetchSuccessorKey(mptBookBase, seq, _)).WillByDefault(Return(bookDir));
+    ON_CALL(*backend_, doFetchSuccessorKey(bookDir, seq, _))
+        .WillByDefault(Return(std::optional<xrpl::uint256>{}));
+
+    auto const mptIssuanceKey = xrpl::keylet::mptokenIssuance(mptid).key;
+    auto const mptokenKey = xrpl::keylet::mptoken(mptid, owner).key;
+
+    auto const mptIssuanceObject =
+        createMptIssuanceObject(kAccount, 2, std::nullopt, 0, kLargeBalance, /*transferFee=*/1001)
+            .getSerializer()
+            .peekData();
+    auto const mptokenObject =
+        createMpTokenObject(kAccount2, mptid, kLargeBalance).getSerializer().peekData();
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject).Times(testing::AtLeast(1));
+    ON_CALL(*backend_, doFetchLedgerObject(bookDir, seq, _))
+        .WillByDefault(Return(
+            createOwnerDirLedgerObject({xrpl::uint256{kIndex1}, xrpl::uint256{kIndex2}}, kIndex1)
+                .getSerializer()
+                .peekData()
+        ));
+    ON_CALL(*backend_, doFetchLedgerObject(mptIssuanceKey, seq, _))
+        .WillByDefault(Return(mptIssuanceObject));
+    ON_CALL(*backend_, doFetchLedgerObject(mptokenKey, seq, _))
+        .WillByDefault(Return(mptokenObject));
+
+    std::vector<Blob> const bbs{
+        offer1.getSerializer().peekData(), offer2.getSerializer().peekData()
+    };
+    ON_CALL(*backend_, doFetchLedgerObjects).WillByDefault(Return(bbs));
+    EXPECT_CALL(*backend_, doFetchLedgerObjects).Times(1);
+
+    auto const kInput = boost::json::parse(
+        fmt::format(
+            R"JSON({{
+                "taker_gets": {{
+                    "mpt_issuance_id": "{}"
+                }},
+                "taker_pays": {{
+                    "currency": "XRP"
+                }}
+            }})JSON",
+            mptIssuanceIdHex
+        )
+    );
+
+    auto const handler = AnyHandler{BookOffersHandler{backend_, mockAmendmentCenterPtr_}};
+    runSpawn([&](boost::asio::yield_context yield) {
+        auto const output = handler.process(kInput, Context{.yield = yield});
+        ASSERT_TRUE(output);
+        auto const& offers = output.result.value().as_object().at("offers").as_array();
+        ASSERT_EQ(offers.size(), 2u);
+        EXPECT_EQ(offers.at(0).as_object().at("owner_funds").as_string(), "1000000000000000000");
+        EXPECT_FALSE(offers.at(0).as_object().contains("taker_gets_funded"));
+        ASSERT_TRUE(offers.at(1).as_object().contains("taker_gets_funded"));
+        EXPECT_EQ(
+            offers.at(1).as_object().at("taker_gets_funded").as_object().at("value").as_string(),
+            "990089207037553082"
+        );
     });
 }

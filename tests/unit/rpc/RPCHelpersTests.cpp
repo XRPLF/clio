@@ -2108,3 +2108,162 @@ TEST_F(RPCHelpersTest, LedgerHeaderFromSpecifierUnspecifiedResolvesToMaxSeq)
         EXPECT_EQ(res->seq, kSpecifierRangeMax);
     });
 }
+
+TEST_F(RPCHelpersTest, IsGlobalFrozenAsset_MPTUsesIssuanceLock)
+{
+    auto const issuer = getAccountIdWithString(kAccount);
+    auto const mptid = xrpl::makeMptID(2, issuer);
+    xrpl::MPTIssue const mptIssue{mptid};
+    xrpl::Asset const mptAsset{mptIssue};
+    auto const issuanceKey = xrpl::keylet::mptokenIssuance(mptIssue.getMptID()).key;
+    auto const issuerAccountKey = xrpl::keylet::account(mptIssue.getIssuer()).key;
+
+    // Issuer AccountRoot has lsfGlobalFreeze set, but MPTokenIssuance is NOT locked.
+    auto const frozenAccount =
+        createAccountRootObject(kAccount, xrpl::lsfGlobalFreeze, 2, 200, 2, kIndex1, 2)
+            .getSerializer()
+            .peekData();
+    auto const unlockedIssuance = createMptIssuanceObject(kAccount, 2).getSerializer().peekData();
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(frozenAccount));
+    ON_CALL(*backend_, doFetchLedgerObject(issuanceKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(unlockedIssuance));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_FALSE(isGlobalFrozen(*backend_, kLedgerSeqObject, mptAsset, yield));
+    });
+
+    // Now lock the MPTokenIssuance while issuer AccountRoot has no lsfGlobalFreeze.
+    auto const unfrozenAccount =
+        createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2).getSerializer().peekData();
+    auto const lockedIssuance =
+        createMptIssuanceObject(kAccount, 2, std::nullopt, xrpl::lsfMPTLocked)
+            .getSerializer()
+            .peekData();
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(unfrozenAccount));
+    ON_CALL(*backend_, doFetchLedgerObject(issuanceKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(lockedIssuance));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_TRUE(isGlobalFrozen(*backend_, kLedgerSeqObject, mptAsset, yield));
+    });
+
+    // Missing MPTokenIssuance returns false even if AccountRoot is globally frozen.
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(frozenAccount));
+    ON_CALL(*backend_, doFetchLedgerObject(issuanceKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(std::optional<xrpl::Blob>{}));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_FALSE(isGlobalFrozen(*backend_, kLedgerSeqObject, mptAsset, yield));
+    });
+}
+
+TEST_F(RPCHelpersTest, IsGlobalFrozenAsset_IOUAndXRPPreserved)
+{
+    auto const issuer = getAccountIdWithString(kAccount);
+    xrpl::Asset const iouAsset{xrpl::Issue{xrpl::toCurrency("USD"), issuer}};
+    xrpl::Asset const xrpAsset{xrpl::xrpIssue()};
+    auto const issuerAccountKey = xrpl::keylet::account(issuer).key;
+
+    auto const frozenAccount =
+        createAccountRootObject(kAccount, xrpl::lsfGlobalFreeze, 2, 200, 2, kIndex1, 2)
+            .getSerializer()
+            .peekData();
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(frozenAccount));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_TRUE(isGlobalFrozen(*backend_, kLedgerSeqObject, iouAsset, yield));
+        EXPECT_FALSE(isGlobalFrozen(*backend_, kLedgerSeqObject, xrpAsset, yield));
+    });
+}
+
+TEST_F(RPCHelpersTest, TransferRateAsset_MPTUsesIssuanceTransferFee)
+{
+    auto const issuer = getAccountIdWithString(kAccount);
+    auto const mptid = xrpl::makeMptID(2, issuer);
+    xrpl::MPTIssue const mptIssue{mptid};
+    xrpl::Asset const mptAsset{mptIssue};
+    auto const issuanceKey = xrpl::keylet::mptokenIssuance(mptIssue.getMptID()).key;
+    auto const issuerAccountKey = xrpl::keylet::account(mptIssue.getIssuer()).key;
+
+    // Issuer AccountRoot has 2x transfer rate; MPTokenIssuance has TransferFee = 1000 (1%).
+    auto const issuerAccount =
+        createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2, 2'000'000'000u)
+            .getSerializer()
+            .peekData();
+    auto const issuance1Pct =
+        createMptIssuanceObject(kAccount, 2, std::nullopt, 0, 0, /*transferFee=*/1000)
+            .getSerializer()
+            .peekData();
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(issuerAccount));
+    ON_CALL(*backend_, doFetchLedgerObject(issuanceKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(issuance1Pct));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_EQ(
+            transferRate(*backend_, kLedgerSeqObject, mptAsset, yield), xrpl::Rate{1'010'000'000u}
+        );
+    });
+
+    // Max TransferFee = 50000 (50% -> 1'500'000'000).
+    auto const issuance50Pct =
+        createMptIssuanceObject(kAccount, 2, std::nullopt, 0, 0, /*transferFee=*/50'000)
+            .getSerializer()
+            .peekData();
+    ON_CALL(*backend_, doFetchLedgerObject(issuanceKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(issuance50Pct));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_EQ(
+            transferRate(*backend_, kLedgerSeqObject, mptAsset, yield), xrpl::Rate{1'500'000'000u}
+        );
+    });
+
+    // Absent sfTransferFee on MPTokenIssuance -> kParityRate (ignoring AccountRoot 2x rate).
+    auto const issuanceNoFee = createMptIssuanceObject(kAccount, 2).getSerializer().peekData();
+    ON_CALL(*backend_, doFetchLedgerObject(issuanceKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(issuanceNoFee));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_EQ(transferRate(*backend_, kLedgerSeqObject, mptAsset, yield), xrpl::kParityRate);
+    });
+
+    // Missing MPTokenIssuance -> kParityRate.
+    ON_CALL(*backend_, doFetchLedgerObject(issuanceKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(std::optional<xrpl::Blob>{}));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_EQ(transferRate(*backend_, kLedgerSeqObject, mptAsset, yield), xrpl::kParityRate);
+    });
+}
+
+TEST_F(RPCHelpersTest, TransferRateAsset_IOUAndXRPPreserved)
+{
+    auto const issuer = getAccountIdWithString(kAccount);
+    xrpl::Asset const iouAsset{xrpl::Issue{xrpl::toCurrency("USD"), issuer}};
+    xrpl::Asset const xrpAsset{xrpl::xrpIssue()};
+    auto const issuerAccountKey = xrpl::keylet::account(issuer).key;
+
+    auto const issuerAccount =
+        createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2, 2'000'000'000u)
+            .getSerializer()
+            .peekData();
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, kLedgerSeqObject, _))
+        .WillByDefault(Return(issuerAccount));
+    ON_CALL(
+        *backend_,
+        doFetchLedgerObject(xrpl::keylet::account(xrpl::xrpAccount()).key, kLedgerSeqObject, _)
+    )
+        .WillByDefault(Return(std::optional<xrpl::Blob>{}));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_EQ(
+            transferRate(*backend_, kLedgerSeqObject, iouAsset, yield), xrpl::Rate{2'000'000'000u}
+        );
+        EXPECT_EQ(transferRate(*backend_, kLedgerSeqObject, xrpAsset, yield), xrpl::kParityRate);
+    });
+}
