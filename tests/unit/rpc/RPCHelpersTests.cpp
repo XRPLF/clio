@@ -1859,6 +1859,12 @@ generateTestValuesForParametersTest()
             .testJson = R"JSON({"accounts": {}})JSON",
             .expected = false,
         },
+        {
+            .testName = "ledgerUnparsableByXrpldReader",
+            .method = "ledger",
+            .testJson = R"JSON({"limit": 99999999999, "full": true})JSON",
+            .expected = true,
+        },
     };
 }
 

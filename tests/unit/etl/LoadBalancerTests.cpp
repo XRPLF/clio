@@ -947,6 +947,37 @@ TEST_F(LoadBalancerForwardToXrpldTests, forwardingCacheEnabled)
     });
 }
 
+TEST_F(LoadBalancerForwardToXrpldTests, forwardingCacheDoesNotServeAnotherClientsId)
+{
+    configJson_.as_object()["forwarding"] = boost::json::object{{"cache_timeout", 10.}};
+    EXPECT_CALL(sourceFactory_, makeSource).Times(2);
+    auto loadBalancer = makeLoadBalancer();
+
+    auto const requestWithId = boost::json::object{{"command", "server_info"}, {"id", "other"}};
+    auto responseWithId = response_;
+    responseWithId["id"] = "other";
+
+    EXPECT_CALL(
+        sourceFactory_.sourceAt(0),
+        forwardToXrpld(
+            requestWithId, clientIP_, LoadBalancer::kUserForwardingXUserValue, testing::_
+        )
+    )
+        .WillOnce(Return(responseWithId));
+
+    runSpawn([&](boost::asio::yield_context yield) {
+        EXPECT_EQ(
+            loadBalancer->forwardToXrpld(requestWithId, clientIP_, false, yield), responseWithId
+        );
+        EXPECT_EQ(
+            loadBalancer->forwardToXrpld(
+                boost::json::object{{"command", "server_info"}}, clientIP_, false, yield
+            ),
+            response_
+        );
+    });
+}
+
 TEST_F(LoadBalancerForwardToXrpldTests, adminRequestBypassesForwardingCache)
 {
     configJson_.as_object()["forwarding"] = boost::json::object{{"cache_timeout", 10.}};

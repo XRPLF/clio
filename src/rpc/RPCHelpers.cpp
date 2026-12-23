@@ -1736,7 +1736,8 @@ isAdminCmd(std::string const& method, boost::json::object const& request)
     if (method == JS(ledger)) {
         auto const requestStr = boost::json::serialize(request);
         json::Value jv;
-        json::Reader{}.parse(requestStr, jv);
+        if (not json::Reader{}.parse(requestStr, jv))
+            return true;
         // xrpld considers string/non-zero int/non-empty array/ non-empty json as true.
         // Use xrpld's API asBool to get the same result.
         // https://github.com/XRPLF/xrpld/issues/5119
