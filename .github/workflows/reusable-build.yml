@@ -150,19 +150,34 @@ jobs:
         with:
           targets: ${{ inputs.targets }}
 
-      - name: Show build time analyze report
+      - name: Analyze the build with ClangBuildAnalyzer
         if: ${{ inputs.analyze_build_time }}
+        # ClangBuildAnalyzer reads its .ini from the working directory.
+        working-directory: .github/scripts/build-analyzer
+        env:
+          REPORT: build_time_report_${{ steps.build_identifier.outputs.build_identifier }}.txt
         run: |
-          ClangBuildAnalyzer --all build/ build_time_report.bin
-          ClangBuildAnalyzer --analyze build_time_report.bin >build_time_report.txt
-          cat build_time_report.txt
+          set -o pipefail
 
-      - name: Upload build time analyze report
+          build_dir="${GITHUB_WORKSPACE}/build"
+          trace="${build_dir}/build_time_report.bin"
+
+          ClangBuildAnalyzer --all "${build_dir}" "${trace}"
+          ClangBuildAnalyzer --analyze "${trace}" | tee "${build_dir}/${REPORT}"
+          {
+              echo '### ClangBuildAnalyzer'
+              echo '```'
+              cat "${build_dir}/${REPORT}"
+              echo '```'
+          } >>"${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload the ClangBuildAnalyzer results
         if: ${{ inputs.analyze_build_time }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: build_time_report_${{ steps.build_identifier.outputs.build_identifier }}
-          path: build_time_report.txt
+          path: build/build_time_report_${{ steps.build_identifier.outputs.build_identifier }}.txt
+          archive: false
+          if-no-files-found: error
 
       - name: Show ccache's statistics and zero it
         if: ${{ inputs.download_ccache }}

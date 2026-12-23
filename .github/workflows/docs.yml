@@ -5,7 +5,6 @@ on:
     branches: [develop]
   workflow_dispatch:
   pull_request:
-    branches: [release/*, develop]
     paths:
       - .github/workflows/docs.yml
 
