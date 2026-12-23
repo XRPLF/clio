@@ -12,8 +12,14 @@ if(NOT CCACHE_PATH)
 endif()
 
 if(NOT is_msvc)
-    set(CMAKE_C_COMPILER_LAUNCHER "${CCACHE_PATH}")
-    set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_PATH}")
+    # Nix compilers all share one mtime; copied headers and a PCH need the sloppiness.
+    set(ccache_launcher
+        "${CCACHE_PATH}"
+        "compiler_check=content"
+        "sloppiness=include_file_ctime,include_file_mtime,pch_defines,time_macros"
+    )
+    set(CMAKE_C_COMPILER_LAUNCHER ${ccache_launcher})
+    set(CMAKE_CXX_COMPILER_LAUNCHER ${ccache_launcher})
     message(STATUS "Using ccache: ${CCACHE_PATH}")
     return()
 endif()
