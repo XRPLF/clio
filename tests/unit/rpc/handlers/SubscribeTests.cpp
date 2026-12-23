@@ -1246,3 +1246,98 @@ TEST(RPCSubscribeHandlerSpecTest, DeprecatedFields)
             << message;
     }
 }
+
+// Regression test for #3308: subscribe book snapshot must apply MPTokenIssuance TransferFee and
+// lock state rather than the issuer AccountRoot's sfTransferRate / lsfGlobalFreeze.
+TEST_F(RPCSubscribeHandlerTest, BooksMPTSnapshotUsesIssuanceTransferFeeAndLock)
+{
+    backend_->setRange(kMinSeq, kMaxSeq);
+
+    auto const issuer = getAccountIdWithString(kAccount);
+    auto const owner = getAccountIdWithString(kAccount2);
+    auto const mptid = xrpl::makeMptID(2, issuer);
+    xrpl::MPTIssue const mptIssue{mptid};
+    xrpl::Asset const mptAsset{mptIssue};
+    xrpl::Asset const xrpAsset{xrpl::xrpIssue()};
+    auto const mptBook = rpc::parseBook(xrpAsset, mptAsset, std::nullopt).value();
+    auto const mptBookBase = getBookBase(mptBook);
+
+    auto const saTakerGets = xrpl::STAmount(mptIssue, 1000);
+    auto const saTakerPays = xrpl::STAmount(500);
+    auto const bookDir =
+        xrpl::keylet::quality(
+            xrpl::Keylet{xrpl::ltDIR_NODE, mptBookBase}, xrpl::getRate(saTakerGets, saTakerPays)
+        )
+            .key;
+
+    xrpl::STObject offer(xrpl::sfLedgerEntry);
+    offer.setFieldU16(xrpl::sfLedgerEntryType, xrpl::ltOFFER);
+    offer.setAccountID(xrpl::sfAccount, owner);
+    offer.setFieldU32(xrpl::sfSequence, 0);
+    offer.setFieldU32(xrpl::sfFlags, 0);
+    offer.setFieldAmount(xrpl::sfTakerGets, saTakerGets);
+    offer.setFieldAmount(xrpl::sfTakerPays, saTakerPays);
+    offer.setFieldH256(xrpl::sfBookDirectory, bookDir);
+    offer.setFieldU64(xrpl::sfBookNode, 0);
+    offer.setFieldU64(xrpl::sfOwnerNode, 0);
+    offer.setFieldH256(xrpl::sfPreviousTxnID, xrpl::uint256{});
+    offer.setFieldU32(xrpl::sfPreviousTxnLgrSeq, 0);
+
+    EXPECT_CALL(*backend_, doFetchSuccessorKey).Times(2);
+    ON_CALL(*backend_, doFetchSuccessorKey(mptBookBase, kMaxSeq, _)).WillByDefault(Return(bookDir));
+    ON_CALL(*backend_, doFetchSuccessorKey(bookDir, kMaxSeq, _))
+        .WillByDefault(Return(std::optional<xrpl::uint256>{}));
+
+    auto const mptIssuanceKey = xrpl::keylet::mptokenIssuance(mptid).key;
+    auto const mptokenKey = xrpl::keylet::mptoken(mptid, owner).key;
+    auto const issuerAccountKey = xrpl::keylet::account(issuer).key;
+
+    auto const mptIssuanceObject =
+        createMptIssuanceObject(kAccount, 2, std::nullopt, 0, 1000, /*transferFee=*/1000)
+            .getSerializer()
+            .peekData();
+    auto const mptokenObject =
+        createMpTokenObject(kAccount2, mptid, 1000).getSerializer().peekData();
+    auto const issuerAccountObject =
+        createAccountRootObject(kAccount, xrpl::lsfGlobalFreeze, 2, 200, 2, kIndex1, 2, 2000000000)
+            .getSerializer()
+            .peekData();
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject).Times(testing::AtLeast(1));
+    ON_CALL(*backend_, doFetchLedgerObject(bookDir, kMaxSeq, _))
+        .WillByDefault(Return(
+            createOwnerDirLedgerObject({xrpl::uint256{kIndex2}}, kIndex1).getSerializer().peekData()
+        ));
+    ON_CALL(*backend_, doFetchLedgerObject(mptIssuanceKey, kMaxSeq, _))
+        .WillByDefault(Return(mptIssuanceObject));
+    ON_CALL(*backend_, doFetchLedgerObject(mptokenKey, kMaxSeq, _))
+        .WillByDefault(Return(mptokenObject));
+    ON_CALL(*backend_, doFetchLedgerObject(issuerAccountKey, kMaxSeq, _))
+        .WillByDefault(Return(issuerAccountObject));
+
+    std::vector<Blob> const bbs{offer.getSerializer().peekData()};
+    ON_CALL(*backend_, doFetchLedgerObjects).WillByDefault(Return(bbs));
+    EXPECT_CALL(*backend_, doFetchLedgerObjects).Times(1);
+
+    SubscribeHandler::Input input;
+    input.books = std::vector<SubscribeHandler::OrderBook>{SubscribeHandler::OrderBook{
+        .book = mptBook, .taker = std::nullopt, .snapshot = true, .both = false
+    }};
+
+    runSpawn([&, this](auto yield) {
+        auto const handler =
+            SubscribeHandler{backend_, mockAmendmentCenterPtr_, mockSubscriptionManagerPtr_};
+        EXPECT_CALL(*mockSubscriptionManagerPtr_, subBook(mptBook, session_));
+        EXPECT_CALL(*mockSession_, setApiSubversion(0));
+        auto const output = handler.process(input, Context{yield, session_});
+        ASSERT_TRUE(output);
+        ASSERT_TRUE(output->offers.has_value());
+        ASSERT_EQ(output->offers->size(), 1u);
+        auto const& offerJson = output->offers->at(0).as_object();
+        EXPECT_EQ(offerJson.at("owner_funds").as_string(), "1000");
+        ASSERT_TRUE(offerJson.contains("taker_gets_funded"));
+        EXPECT_EQ(offerJson.at("taker_gets_funded").as_object().at("value").as_string(), "990");
+        ASSERT_TRUE(offerJson.contains("taker_pays_funded"));
+        EXPECT_EQ(offerJson.at("taker_pays_funded").as_string(), "495");
+    });
+}

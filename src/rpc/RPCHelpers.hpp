@@ -446,6 +446,26 @@ isGlobalFrozen(
 );
 
 /**
+ * @brief Whether global freeze/lock is set for an asset
+ *
+ * For an IOU `xrpl::Issue`, checks `lsfGlobalFreeze` on the issuer's `AccountRoot` (always
+ * false for XRP). For an `xrpl::MPTIssue`, checks `lsfMPTLocked` on the `MPTokenIssuance`.
+ *
+ * @param backend The backend to use
+ * @param sequence The ledger sequence
+ * @param asset The asset (XRP, IOU Issue, or MPTIssue)
+ * @param yield The coroutine context
+ * @return true if the asset is globally frozen/locked; false otherwise
+ */
+bool
+isGlobalFrozen(
+    BackendInterface const& backend,
+    std::uint32_t sequence,
+    xrpl::Asset const& asset,
+    boost::asio::yield_context yield
+);
+
+/**
  * @brief Whether the account is frozen
  *
  * @param backend The backend to use
@@ -613,6 +633,27 @@ transferRate(
     BackendInterface const& backend,
     std::uint32_t sequence,
     xrpl::AccountID const& issuer,
+    boost::asio::yield_context yield
+);
+
+/**
+ * @brief Get the transfer rate for an asset
+ *
+ * For an `xrpl::Issue`, reads `sfTransferRate` from the issuer's `AccountRoot`.
+ * For an `xrpl::MPTIssue`, reads `sfTransferFee` from the `MPTokenIssuance` and converts it
+ * to a transfer `xrpl::Rate` (`1'000'000'000 + 10'000 * fee`), matching `xrpld`.
+ *
+ * @param backend The backend to use
+ * @param sequence The ledger sequence
+ * @param asset The asset (XRP, IOU Issue, or MPTIssue)
+ * @param yield The coroutine context
+ * @return The transfer rate (or `xrpl::kParityRate` if absent)
+ */
+xrpl::Rate
+transferRate(
+    BackendInterface const& backend,
+    std::uint32_t sequence,
+    xrpl::Asset const& asset,
     boost::asio::yield_context yield
 );
 

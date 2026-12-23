@@ -36,6 +36,8 @@
 #include <xrpl/json/json_reader.h>
 #include <xrpl/json/json_value.h>
 #include <xrpl/protocol/AccountID.h>
+#include <xrpl/protocol/AmountConversions.h>
+#include <xrpl/protocol/Asset.h>
 #include <xrpl/protocol/Book.h>
 #include <xrpl/protocol/ErrorCodes.h>
 #include <xrpl/protocol/Indexes.h>
@@ -43,6 +45,7 @@
 #include <xrpl/protocol/Keylet.h>
 #include <xrpl/protocol/LedgerFormats.h>
 #include <xrpl/protocol/LedgerHeader.h>
+#include <xrpl/protocol/MPTAmount.h>
 #include <xrpl/protocol/MPTIssue.h>
 #include <xrpl/protocol/NFTokenID.h>
 #include <xrpl/protocol/NFTokenOfferID.h>
@@ -977,6 +980,31 @@ isGlobalFrozen(
 }
 
 bool
+isGlobalFrozen(
+    BackendInterface const& backend,
+    std::uint32_t sequence,
+    xrpl::Asset const& asset,
+    boost::asio::yield_context yield
+)
+{
+    return asset.visit(
+        [&](xrpl::Issue const& issue) {
+            return isGlobalFrozen(backend, sequence, issue.getIssuer(), yield);
+        },
+        [&](xrpl::MPTIssue const& mptIssue) {
+            auto const key = xrpl::keylet::mptokenIssuance(mptIssue.getMptID()).key;
+            auto const blob = backend.fetchLedgerObject(key, sequence, yield);
+            if (!blob)
+                return false;
+
+            xrpl::SerialIter it{blob->data(), blob->size()};
+            xrpl::SLE const sle{it, key};
+            return sle.isFlag(xrpl::lsfMPTLocked);
+        }
+    );
+}
+
+bool
 fetchAndCheckAnyFlagsExists(
     BackendInterface const& backend,
     std::uint32_t sequence,
@@ -1288,6 +1316,35 @@ transferRate(
     return xrpl::kParityRate;
 }
 
+xrpl::Rate
+transferRate(
+    BackendInterface const& backend,
+    std::uint32_t sequence,
+    xrpl::Asset const& asset,
+    boost::asio::yield_context yield
+)
+{
+    return asset.visit(
+        [&](xrpl::Issue const& issue) {
+            return transferRate(backend, sequence, issue.getIssuer(), yield);
+        },
+        [&](xrpl::MPTIssue const& mptIssue) {
+            auto const key = xrpl::keylet::mptokenIssuance(mptIssue.getMptID()).key;
+            auto const blob = backend.fetchLedgerObject(key, sequence, yield);
+            if (blob) {
+                xrpl::SerialIter it{blob->data(), blob->size()};
+                xrpl::SLE const sle{it, key};
+                if (sle.isFieldPresent(xrpl::sfTransferFee)) {
+                    auto const fee = sle.getFieldU16(xrpl::sfTransferFee);
+                    return xrpl::Rate{1'000'000'000u + (10'000u * fee)};
+                }
+            }
+
+            return xrpl::kParityRate;
+        }
+    );
+}
+
 xrpl::STAmount
 accountHoldsMPT(
     BackendInterface const& backend,
@@ -1363,11 +1420,10 @@ postProcessOrderBook(
 
     std::map<xrpl::AccountID, xrpl::STAmount> umBalance;
 
-    bool const globalFreeze =
-        isGlobalFrozen(backend, ledgerSequence, book.out.getIssuer(), yield) ||
-        isGlobalFrozen(backend, ledgerSequence, book.in.getIssuer(), yield);
+    bool const globalFreeze = isGlobalFrozen(backend, ledgerSequence, book.out, yield) ||
+        isGlobalFrozen(backend, ledgerSequence, book.in, yield);
 
-    auto const rate = transferRate(backend, ledgerSequence, book.out.getIssuer(), yield);
+    auto const rate = transferRate(backend, ledgerSequence, book.out, yield);
 
     for (auto const& obj : offers) {
         try {
@@ -1383,12 +1439,10 @@ postProcessOrderBook(
 
             if (book.out.getIssuer() == uOfferOwnerID) {
                 // If an offer is selling the issuer's own asset, it is treated as fully funded.
-                // This mirrors xrpld's getBookPage for both IOU and MPT.
                 //
-                // NOTE: xrpld has a separate fix (issuerFundsToSelfIssue) that bounds an MPT
-                // issuer's self-issued offers by the remaining issuance capacity
-                // (MaximumAmount - OutstandingAmount). It is not part of the getBookPage logic
-                // mirrored here; port it if/when clio mirrors that updated getBookPage.
+                // NOTE: since xrpld #7334, xrpld's getBookPage instead bounds an MPT issuer's own
+                // offers by the remaining issuance capacity (issuerFundsToSelfIssue). That
+                // pre-existing difference is outside the scope of #3308 and is left unchanged here.
                 saOwnerFunds = saTakerGets;
             } else if (globalFreeze) {
                 // If either asset is globally frozen, consider all offers
@@ -1445,7 +1499,19 @@ postProcessOrderBook(
             {
                 // Need to charge a transfer fee to offer owner.
                 offerRate = rate;
-                saOwnerFundsLimit = xrpl::divide(saOwnerFunds, offerRate);
+                // Mirrors xrpld's getBookPage: MPT uses 128-bit mulRatio (rounded down) because
+                // divide() scales by 1e17 and overflows uint64 for MPT balances above ~1.8e17.
+                saOwnerFundsLimit = saOwnerFunds.holds<xrpl::MPTIssue>()
+                    ? xrpl::toSTAmount(
+                          xrpl::mulRatio(
+                              saOwnerFunds.mpt(),
+                              xrpl::kParityRate.value,
+                              offerRate.value,
+                              /*roundUp=*/false
+                          ),
+                          saOwnerFunds.asset()
+                      )
+                    : xrpl::divide(saOwnerFunds, offerRate);
             }
 
             if (saOwnerFundsLimit >= saTakerGets) {
@@ -1463,9 +1529,23 @@ postProcessOrderBook(
                 );
             }
 
+            auto const grossed = [&] {
+                return saOwnerFunds.asset().visit(
+                    [&](xrpl::MPTIssue const&) {
+                        auto const mpt = xrpl::mulRatio(
+                            saTakerGetsFunded.mpt(),
+                            offerRate.value,
+                            xrpl::kParityRate.value,
+                            /*roundUp=*/true
+                        );
+                        return xrpl::toSTAmount(mpt, saOwnerFunds.asset());
+                    },
+                    [&](xrpl::Issue const&) { return xrpl::multiply(saTakerGetsFunded, offerRate); }
+                );
+            };
             xrpl::STAmount const saOwnerPays = (xrpl::kParityRate == offerRate)
                 ? saTakerGetsFunded
-                : std::min(saOwnerFunds, xrpl::multiply(saTakerGetsFunded, offerRate));
+                : std::min(saOwnerFunds, grossed());
 
             umBalance[uOfferOwnerID] = saOwnerFunds - saOwnerPays;
 
