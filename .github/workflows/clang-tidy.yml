@@ -89,6 +89,8 @@ jobs:
         with:
           build_dir: ${{ env.BUILD_DIR }}
           build_type: ${{ env.BUILD_TYPE }}
+          # Nothing is built, so there is no PCH for clang-tidy to read.
+          pch: false
 
       - name: Get number of processors
         uses: XRPLF/actions/get-nproc@cf0433aa74563aead044a1e395610c96d65a37cf

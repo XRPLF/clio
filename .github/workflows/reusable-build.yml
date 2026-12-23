@@ -61,6 +61,12 @@ on:
         required: true
         type: boolean
 
+      pch:
+        description: Whether to precompile the most widely included headers
+        required: false
+        type: boolean
+        default: true
+
       package:
         description: Whether to generate Debian package
         required: false
@@ -142,6 +148,7 @@ jobs:
           build_type: ${{ inputs.build_type }}
           code_coverage: ${{ inputs.code_coverage }}
           time_trace: ${{ inputs.analyze_build_time }}
+          pch: ${{ inputs.pch }}
           package: ${{ inputs.package }}
           version: ${{ inputs.version }}
 

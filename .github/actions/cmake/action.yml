@@ -26,6 +26,10 @@ inputs:
     description: Whether to enable compiler trace reports
     required: true
     default: "false"
+  pch:
+    description: Whether to precompile the most widely included headers
+    required: false
+    default: "true"
   package:
     description: Whether to generate Debian package
     required: true
@@ -47,6 +51,7 @@ runs:
         BENCHMARK: "${{ inputs.benchmark == 'true' && 'ON' || 'OFF' }}"
         COVERAGE: "${{ inputs.code_coverage == 'true' && 'ON' || 'OFF' }}"
         TIME_TRACE: "${{ inputs.time_trace == 'true' && 'ON' || 'OFF' }}"
+        PCH: "${{ inputs.pch == 'true' && 'ON' || 'OFF' }}"
         PACKAGE: "${{ inputs.package == 'true' && 'ON' || 'OFF' }}"
         # GitHub creates a merge commit for a PR
         # https://www.kenmuse.com/blog/the-many-shas-of-a-github-pull-request/
@@ -73,4 +78,5 @@ runs:
             -Dbenchmark="${BENCHMARK}" \
             -Dcoverage="${COVERAGE}" \
             -Dtime_trace="${TIME_TRACE}" \
+            -Dpch="${PCH}" \
             -Dpackage="${PACKAGE}"

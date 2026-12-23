@@ -174,6 +174,7 @@ To update a lockfile, run from the repository root: `./conan/lockfile/regenerate
 | Option     | Default | Description                             |
 | ---------- | ------- | --------------------------------------- |
 | `verbose`  | OFF     | Print the compiler and linker commands. |
+| `pch`      | ON      | Precompile the most included headers.   |
 | `use_mold` | ON      | Use `mold` if available (Linux).        |
 | `use_lld`  | ON      | Use `lld` if available (Linux, Clang).  |
 
@@ -181,6 +182,10 @@ Only the `Debug` and `Release` build types are supported, and `CMAKE_BUILD_TYPE`
 
 On Linux, the first available enabled linker is used.
 `CMAKE_LINKER_TYPE` overrides the choice on any platform.
+
+With Clang, `pch` puts `-include-pch` into `compile_commands.json`, which only a clangd or clang-tidy of the same version as the compiler can read.
+Otherwise, use `-Dpch=OFF`.
+`lint` turns `pch` off.
 
 #### Instrumentation and analysis
 
