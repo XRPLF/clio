@@ -79,7 +79,7 @@ public:
      * @brief Extracts the client IP from the `Forwarded` HTTP header.
      *
      * The `Forwarded` header is expected to be in the format specified by RFC 7239.
-     * This function looks for the `for` parameter.
+     * This function looks for the `for` parameter of the last forwarded element.
      *
      * @param headers The HTTP request headers.
      * @return The client IP address as a string if found, otherwise std::nullopt.

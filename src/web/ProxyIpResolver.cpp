@@ -1,21 +1,51 @@
 #include "web/ProxyIpResolver.hpp"
 
-#include "util/JsonUtils.hpp"
 #include "util/Shasum.hpp"
 #include "util/config/ArrayView.hpp"
 #include "util/config/ConfigDefinition.hpp"
 #include "util/config/ValueView.hpp"
 
+#include <boost/algorithm/string/predicate.hpp>
 #include <boost/beast/http/field.hpp>
 
 #include <algorithm>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
 namespace web {
+
+namespace {
+
+constexpr auto kElementDelimiter = ',';
+constexpr auto kPairDelimiter = ';';
+constexpr std::string_view kForParameter = "for";
+
+std::string_view
+trim(std::string_view str)
+{
+    static constexpr std::string_view kWhitespace = " \t";
+    auto const start = str.find_first_not_of(kWhitespace);
+    if (start == std::string_view::npos)
+        return {};
+
+    auto const end = str.find_last_not_of(kWhitespace);
+    return str.substr(start, end - start + 1);
+}
+
+auto
+splitAndTrim(std::string_view str, char delimiter)
+{
+    return str                          //
+        | std::views::split(delimiter)  //
+        | std::views::transform([](auto&& part) { return trim(std::string_view{part}); });
+}
+
+}  // namespace
 
 ProxyIpResolver::ProxyIpResolver(
     std::unordered_set<std::string> proxyIps,
@@ -64,38 +94,43 @@ ProxyIpResolver::resolveClientIp(std::string const& connectionIp, HttpHeaders co
 std::optional<std::string>
 ProxyIpResolver::extractClientIp(HttpHeaders const& headers)
 {
-    auto const it = headers.find(boost::beast::http::field::forwarded);
-    if (it == headers.end()) {
+    auto const [linesBegin, linesEnd] = headers.equal_range(boost::beast::http::field::forwarded);
+    auto const elements =
+        std::ranges::subrange(linesBegin, linesEnd) | std::views::transform([](auto const& line) {
+            return splitAndTrim(std::string_view{line.value()}, kElementDelimiter);
+        }) |
+        std::views::join |
+        std::views::filter([](std::string_view element) { return not element.empty(); }) |
+        std::ranges::to<std::vector>();
+
+    if (elements.empty())
         return std::nullopt;
-    }
 
-    // Forwarded header is case insensitive:
-    // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Forwarded#using_the_forwarded_header
-    auto const headerValue = util::toLower(it->value());
+    auto const isForPair = [](std::string_view pair) {
+        auto const equalsPos = pair.find('=');
+        return equalsPos != std::string_view::npos and
+            boost::iequals(trim(pair.substr(0, equalsPos)), kForParameter);
+    };
 
-    static constexpr std::string_view kForPrefix = "for=";
-    auto const startPos = headerValue.rfind(kForPrefix);
-    if (startPos == std::string::npos) {
+    auto pairs = splitAndTrim(elements.back(), kPairDelimiter);
+    auto const forPair = std::ranges::find_if(pairs, isForPair);
+    if (forPair == std::ranges::end(pairs))
         return std::nullopt;
-    }
-    auto const value = it->value().substr(startPos + kForPrefix.size());
 
-    static constexpr char kSectionDelimiter = ';';
-    static constexpr char kChainDelimiter = ',';
-    auto const sectionEnd = value.find(kSectionDelimiter);
-    auto const chainEnd = value.find(kChainDelimiter);
-    auto const endPos = std::min(sectionEnd, chainEnd);
-    auto const ip = value.substr(0, endPos);
+    auto const pair = *forPair;
+    auto ip = trim(pair.substr(pair.find('=') + 1));
+    if (ip.starts_with('"')) {
+        static constexpr auto kQuotesLength = 2;
+        if (ip.size() < kQuotesLength or not ip.ends_with('"'))
+            return std::nullopt;
+        ip = ip.substr(1, ip.size() - kQuotesLength);
+    }
 
     static constexpr auto kMinIpLength = 7;  // minimum 3 dots + 4 digits
-    if (ip.size() < kMinIpLength) {
+    if (ip.size() < kMinIpLength)
         return std::nullopt;
-    }
 
-    if (ip.starts_with('"')) {
-        return ip.substr(1, ip.size() - 2);
-    }
-    return ip;
+    return std::string{ip};
 }
 
 }  // namespace web

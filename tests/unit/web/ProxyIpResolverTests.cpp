@@ -81,7 +81,7 @@ TEST_P(ProxyIpResolverTest, ResolveClientIp)
     ProxyIpResolver const resolver(params.proxyIps, params.proxyTokens);
     ProxyIpResolver::HttpHeaders headers;
     for (auto const& [key, value] : params.headers) {
-        headers.set(key, value);
+        headers.insert(key, value);
     }
     EXPECT_EQ(resolver.resolveClientIp(params.connectionIp, headers), params.expectedIp);
 }
@@ -212,6 +212,105 @@ INSTANTIATE_TEST_SUITE_P(
                   "for=1.2.3.4; proto=http, for=9.10.11.12; proto=https"}},
             .connectionIp = "5.6.7.8",
             .expectedIp = "9.10.11.12"
+        },
+        ProxyIpResolverTestParams{
+            .testName = "MultipleForwardedHeaderLinesUsesLastLine",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers =
+                {{std::string(http::to_string(http::field::forwarded)), "for=127.0.0.1"},
+                 {std::string(http::to_string(http::field::forwarded)), "for=9.10.11.12"}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = "9.10.11.12"
+        },
+        ProxyIpResolverTestParams{
+            .testName = "MultipleForwardedHeaderLinesWithMultipleElements",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers =
+                {{std::string(http::to_string(http::field::forwarded)),
+                  "for=127.0.0.1, for=10.0.0.1"},
+                 {std::string(http::to_string(http::field::forwarded)),
+                  "for=1.2.3.4, for=9.10.11.12"}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = "9.10.11.12"
+        },
+        ProxyIpResolverTestParams{
+            .testName = "MultipleForwardedHeaderLinesWithUnterminatedQuoteInFirstLine",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers =
+                {{std::string(http::to_string(http::field::forwarded)), "for=\"127.0.0.1"},
+                 {std::string(http::to_string(http::field::forwarded)), "for=9.10.11.12"}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = "9.10.11.12"
+        },
+        ProxyIpResolverTestParams{
+            .testName = "MultipleForwardedHeaderLinesLastLineWithoutFor",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers =
+                {{std::string(http::to_string(http::field::forwarded)), "for=127.0.0.1"},
+                 {std::string(http::to_string(http::field::forwarded)), "proto=https"}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = std::nullopt
+        },
+        ProxyIpResolverTestParams{
+            .testName = "LastElementWithoutFor",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers =
+                {{std::string(http::to_string(http::field::forwarded)),
+                  "for=127.0.0.1, by=9.10.11.12"}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = std::nullopt
+        },
+        ProxyIpResolverTestParams{
+            .testName = "EmptyTrailingElementIsIgnored",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers =
+                {{std::string(http::to_string(http::field::forwarded)), "for=9.10.11.12, , "}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = "9.10.11.12"
+        },
+        ProxyIpResolverTestParams{
+            .testName = "ForInsideAnotherParameterValue",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers =
+                {{std::string(http::to_string(http::field::forwarded)),
+                  "for=9.10.11.12;host=for=127.0.0.1"}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = "9.10.11.12"
+        },
+        ProxyIpResolverTestParams{
+            .testName = "ForInsideAnotherQuotedParameterValue",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers =
+                {{std::string(http::to_string(http::field::forwarded)),
+                  "for=9.10.11.12;host=\"for=127.0.0.1\""}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = "9.10.11.12"
+        },
+        ProxyIpResolverTestParams{
+            .testName = "ParameterNameEndingWithFor",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers =
+                {{std::string(http::to_string(http::field::forwarded)),
+                  "xfor=127.0.0.1;for=9.10.11.12"}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = "9.10.11.12"
+        },
+        ProxyIpResolverTestParams{
+            .testName = "ForwardedHeaderWithUnterminatedQuote",
+            .proxyIps = {"5.6.7.8"},
+            .proxyTokens = {},
+            .headers = {{std::string(http::to_string(http::field::forwarded)), "for=\"1.2.3.4"}},
+            .connectionIp = "5.6.7.8",
+            .expectedIp = std::nullopt
         }
     ),
     tests::util::kNameGenerator
