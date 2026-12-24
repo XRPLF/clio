@@ -172,12 +172,20 @@ private:
     std::optional<std::thread> runner_;
 };
 
-class EchoExecutor {
+// One executor type: the server template is compiled once per executor type.
+class TestExecutor {
 public:
+    using OnRequest =
+        std::function<void(std::string const&, std::shared_ptr<web::ConnectionBase> const&)>;
+
+    explicit TestExecutor(OnRequest onRequest) : onRequest_(std::move(onRequest))
+    {
+    }
+
     void
     operator()(std::string const& reqStr, std::shared_ptr<web::ConnectionBase> const& ws)
     {
-        ws->send(std::string(reqStr), http::status::ok);
+        onRequest_(reqStr, ws);
     }
 
     void
@@ -187,26 +195,30 @@ public:
     )
     {
     }
-};
 
-class ExceptionExecutor {
-public:
-    void
-    operator()(std::string const& /* req */, std::shared_ptr<web::ConnectionBase> const& /* ws */)
-    {
-        throw std::runtime_error("MyError");
-    }
-
-    void
-    operator()(
-        boost::beast::error_code /* ec */,
-        std::shared_ptr<web::ConnectionBase> const& /* ws */
-    )
-    {
-    }
+private:
+    OnRequest onRequest_;
 };
 
 namespace {
+
+std::shared_ptr<TestExecutor>
+makeEchoExecutor()
+{
+    return std::make_shared<TestExecutor>([](std::string const& reqStr,
+                                             std::shared_ptr<web::ConnectionBase> const& ws) {
+        ws->send(std::string(reqStr), http::status::ok);
+    });
+}
+
+std::shared_ptr<TestExecutor>
+makeExceptionExecutor()
+{
+    return std::make_shared<TestExecutor>([](std::string const& /* req */,
+                                             std::shared_ptr<web::ConnectionBase> const& /* ws */) {
+        throw std::runtime_error("MyError");
+    });
+}
 
 template <class Executor>
 std::shared_ptr<web::HttpServer<Executor>>
@@ -231,7 +243,7 @@ TEST_F(WebServerTest, InvalidIpAddress)
     jsonConfig.as_object()["server"].as_object()["ip"] = "not-an-ip";
 
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     auto const result =
         web::makeHttpServer(getParseServerConfig(jsonConfig), ctx, dosGuard, e, cache);
     ASSERT_FALSE(result.has_value());
@@ -241,7 +253,7 @@ TEST_F(WebServerTest, InvalidIpAddress)
 TEST_F(WebServerTest, Http)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     auto const [status, res] = HttpSyncClient::post("localhost", port, R"JSON({"Hello":1})JSON");
     EXPECT_EQ(res, R"JSON({"Hello":1})JSON");
@@ -251,7 +263,7 @@ TEST_F(WebServerTest, Http)
 TEST_F(WebServerTest, Ws)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     WebSocketSyncClient wsClient;
     wsClient.connect("localhost", port);
@@ -263,7 +275,7 @@ TEST_F(WebServerTest, Ws)
 TEST_F(WebServerTest, HttpInternalError)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<ExceptionExecutor>();
+    auto const e = makeExceptionExecutor();
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     auto const [status, res] = HttpSyncClient::post("localhost", port, R"JSON({})JSON");
     EXPECT_EQ(
@@ -276,7 +288,7 @@ TEST_F(WebServerTest, HttpInternalError)
 TEST_F(WebServerTest, WsInternalError)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<ExceptionExecutor>();
+    auto const e = makeExceptionExecutor();
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     WebSocketSyncClient wsClient;
     wsClient.connect("localhost", port);
@@ -291,7 +303,7 @@ TEST_F(WebServerTest, WsInternalError)
 TEST_F(WebServerTest, WsInternalErrorNotJson)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<ExceptionExecutor>();
+    auto const e = makeExceptionExecutor();
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     WebSocketSyncClient wsClient;
     wsClient.connect("localhost", port);
@@ -305,7 +317,7 @@ TEST_F(WebServerTest, WsInternalErrorNotJson)
 
 TEST_F(WebServerTest, IncompleteSslConfig)
 {
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
 
     auto jsonConfig = generateJSONWithDynamicPort(port);
     jsonConfig.as_object()["ssl_key_file"] = sslKeyFile.path;
@@ -318,7 +330,7 @@ TEST_F(WebServerTest, IncompleteSslConfig)
 
 TEST_F(WebServerTest, WrongSslConfig)
 {
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
 
     auto jsonConfig = generateJSONWithDynamicPort(port);
     jsonConfig.as_object()["ssl_key_file"] = sslKeyFile.path;
@@ -333,7 +345,7 @@ TEST_F(WebServerTest, WrongSslConfig)
 TEST_F(WebServerTest, Https)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     cfg = getParseServerConfig(addSslConfig(generateJSONWithDynamicPort(port)));
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     auto const res = HttpsSyncClient::syncPost("localhost", port, R"JSON({"Hello":1})JSON");
@@ -343,7 +355,7 @@ TEST_F(WebServerTest, Https)
 TEST_F(WebServerTest, Wss)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     cfg = getParseServerConfig(addSslConfig(generateJSONWithDynamicPort(port)));
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     WebServerSslSyncClient wsClient;
@@ -357,7 +369,7 @@ TEST_F(WebServerTest, HttpPayloadOverload)
 {
     std::string const s100(100, 'a');
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     auto const server = makeServerSync(cfg, ctx, dosGuardOverload, e, cache);
     auto const [status, res] =
         HttpSyncClient::post("localhost", port, fmt::format(R"JSON({{"payload":"{}"}})JSON", s100));
@@ -372,7 +384,7 @@ TEST_F(WebServerTest, WsPayloadOverload)
 {
     std::string const s100(100, 'a');
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     auto const server = makeServerSync(cfg, ctx, dosGuardOverload, e, cache);
     WebSocketSyncClient wsClient;
     wsClient.connect("localhost", port);
@@ -387,7 +399,7 @@ TEST_F(WebServerTest, WsPayloadOverload)
 TEST_F(WebServerTest, WsTooManyConnection)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     auto const server = makeServerSync(cfg, ctx, dosGuardOverload, e, cache);
     // max connection is 2, exception should happen when the third connection is made
     WebSocketSyncClient wsClient1;
@@ -410,8 +422,7 @@ TEST_F(WebServerTest, WsTooManyConnection)
 TEST_F(WebServerTest, HealthCheck)
 {
     auto const cache = MockLedgerCache();
-    auto const e =
-        std::make_shared<ExceptionExecutor>();  // request handled before we get to executor
+    auto const e = makeExceptionExecutor();  // request handled before we get to executor
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     auto const [status, res] = HttpSyncClient::get("localhost", port, "", "/health");
 
@@ -424,8 +435,7 @@ TEST_F(WebServerTest, CacheStateCheckWithLoadedCache)
     auto const cache = MockLedgerCache();
     EXPECT_CALL(cache, isFull()).WillRepeatedly(testing::Return(true));
 
-    auto const e =
-        std::make_shared<ExceptionExecutor>();  // request handled before we get to executor
+    auto const e = makeExceptionExecutor();  // request handled before we get to executor
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     auto const [status, res] = HttpSyncClient::get("localhost", port, "", "/cache_state");
 
@@ -438,8 +448,7 @@ TEST_F(WebServerTest, CacheStateCheckWithoutLoadedCache)
     auto const cache = MockLedgerCache();
     EXPECT_CALL(cache, isFull()).WillRepeatedly(testing::Return(false));
 
-    auto const e =
-        std::make_shared<ExceptionExecutor>();  // request handled before we get to executor
+    auto const e = makeExceptionExecutor();  // request handled before we get to executor
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     auto const [status, res] = HttpSyncClient::get("localhost", port, "", "/cache_state");
 
@@ -450,8 +459,7 @@ TEST_F(WebServerTest, CacheStateCheckWithoutLoadedCache)
 TEST_F(WebServerTest, GetOtherThanHealthCheck)
 {
     auto const cache = MockLedgerCache();
-    auto const e =
-        std::make_shared<ExceptionExecutor>();  // request handled before we get to executor
+    auto const e = makeExceptionExecutor();  // request handled before we get to executor
     auto const server = makeServerSync(cfg, ctx, dosGuard, e, cache);
     auto const [status, res] = HttpSyncClient::get("localhost", port, "", "/");
 
@@ -524,25 +532,17 @@ jsonServerConfigWithNoSpecifiedAdmin(uint32_t const port)
 // get this value from online sha256 generator
 constexpr auto kSecretShA256 = "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b";
 
-}  // namespace
-
-class AdminCheckExecutor {
-public:
-    void
-    operator()(std::string const& reqStr, std::shared_ptr<web::ConnectionBase> const& ws)
-    {
+std::shared_ptr<TestExecutor>
+makeAdminCheckExecutor()
+{
+    return std::make_shared<TestExecutor>([](std::string const& reqStr,
+                                             std::shared_ptr<web::ConnectionBase> const& ws) {
         auto response = fmt::format("{} {}", reqStr, ws->isAdmin() ? "admin" : "user");
         ws->send(std::move(response), http::status::ok);
-    }
+    });
+}
 
-    void
-    operator()(
-        boost::beast::error_code /* ec */,
-        std::shared_ptr<web::ConnectionBase> const& /* ws */
-    )
-    {
-    }
-};
+}  // namespace
 
 struct WebServerAdminTestParams {
     std::string config;
@@ -581,7 +581,7 @@ class WebServerAdminTest : public WebServerTest,
 TEST_P(WebServerAdminTest, WsAdminCheck)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<AdminCheckExecutor>();
+    auto const e = makeAdminCheckExecutor();
     ClioConfigDefinition const serverConfig{
         getParseAdminServerConfig(boost::json::parse(GetParam().config)),
     };
@@ -598,7 +598,7 @@ TEST_P(WebServerAdminTest, WsAdminCheck)
 TEST_P(WebServerAdminTest, HttpAdminCheck)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<AdminCheckExecutor>();
+    auto const e = makeAdminCheckExecutor();
     ClioConfigDefinition const serverConfig{
         getParseAdminServerConfig(boost::json::parse(GetParam().config)),
     };
@@ -711,7 +711,7 @@ TEST_F(WebServerTest, AdminErrorCfgTestBothAdminPasswordAndLocalAdminSet)
         webServerPort
     );
 
-    auto const e = std::make_shared<AdminCheckExecutor>();
+    auto const e = makeAdminCheckExecutor();
     ClioConfigDefinition const serverConfig{
         getParseAdminServerConfig(
             boost::json::parse(jsonServerConfigWithBothAdminPasswordAndLocalAdmin)
@@ -737,7 +737,7 @@ TEST_F(WebServerTest, AdminErrorCfgTestBothAdminPasswordAndLocalAdminFalse)
         webServerPort
     );
 
-    auto const e = std::make_shared<AdminCheckExecutor>();
+    auto const e = makeAdminCheckExecutor();
     ClioConfigDefinition const serverConfig{
         getParseAdminServerConfig(
             boost::json::parse(jsonServerConfigWithNoAdminPasswordAndLocalAdminFalse)
@@ -754,7 +754,7 @@ struct WebServerPrometheusTest : util::prometheus::WithPrometheus, WebServerTest
 TEST_F(WebServerPrometheusTest, rejectedWithoutAdminPassword)
 {
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     uint32_t const webServerPort = tests::util::generateFreePort();
     ClioConfigDefinition const serverConfig{
         getParseAdminServerConfig(
@@ -787,7 +787,7 @@ TEST_F(WebServerPrometheusDisabledTest, rejectedIfPrometheusIsDisabled)
     );
 
     auto const cache = MockLedgerCache();
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     ClioConfigDefinition const serverConfig{
         getParseAdminServerConfig(boost::json::parse(jsonServerConfigWithDisabledPrometheus)),
     };
@@ -816,7 +816,7 @@ TEST_F(WebServerPrometheusTest, validResponse)
     uint32_t const webServerPort = tests::util::generateFreePort();
     auto& testCounter = PrometheusService::counterInt("test_counter", util::prometheus::Labels());
     ++testCounter;
-    auto const e = std::make_shared<EchoExecutor>();
+    auto const e = makeEchoExecutor();
     ClioConfigDefinition const serverConfig{
         getParseAdminServerConfig(
             boost::json::parse(jsonServerConfigWithAdminPassword(webServerPort))
