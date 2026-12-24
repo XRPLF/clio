@@ -446,7 +446,7 @@ LedgerEntryHandler::process(LedgerEntryHandler::Input const& input, Context cons
 
     auto const& lgrInfo = *expectedLgrInfo;
     auto output = LedgerEntryHandler::Output{};
-    auto const entryNotFound = [&]() {
+    auto const entryNotFound = [&] {
         return Error{Status{
             XrpldError::RpcEntryNotFound,
             ExtraInfo{
