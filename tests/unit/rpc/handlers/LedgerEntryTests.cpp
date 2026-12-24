@@ -2585,6 +2585,10 @@ TEST_F(RPCLedgerEntryTest, LedgerEntryNotFound)
         ASSERT_FALSE(output);
         auto const err = rpc::makeError(output.result.error());
         EXPECT_EQ(err.at("error").as_string(), "entryNotFound");
+        EXPECT_EQ(err.at("index").as_string(), xrpl::strHex(key));
+        EXPECT_EQ(err.at("ledger_hash").as_string(), kLedgerHash);
+        EXPECT_EQ(err.at("ledger_index").as_uint64(), kRangeMax);
+        EXPECT_TRUE(err.at("validated").as_bool());
     });
 }
 
@@ -4187,13 +4191,14 @@ TEST_F(RPCLedgerEntryTest, LedgerEntryDeleted)
 // Expected Result: return entryNotFound error
 TEST_F(RPCLedgerEntryTest, LedgerEntryNotExist)
 {
-    auto const ledgerinfo = createLedgerHeader(kLedgerHash, kRangeMax);
-    EXPECT_CALL(*backend_, fetchLedgerBySequence(kRangeMax, _)).WillRepeatedly(Return(ledgerinfo));
-    EXPECT_CALL(*backend_, doFetchLedgerObject(xrpl::uint256{kIndex1}, kRangeMax, _))
+    auto const ledgerinfo = createLedgerHeader(kLedgerHash, kRangeMax - 2);
+    EXPECT_CALL(*backend_, fetchLedgerBySequence(kRangeMax - 2, _))
+        .WillRepeatedly(Return(ledgerinfo));
+    EXPECT_CALL(*backend_, doFetchLedgerObject(xrpl::uint256{kIndex1}, kRangeMax - 2, _))
         .WillOnce(Return(std::optional<Blob>{}));
-    EXPECT_CALL(*backend_, doFetchLedgerObjectSeq(xrpl::uint256{kIndex1}, kRangeMax, _))
-        .WillOnce(Return(uint32_t{kRangeMax}));
-    EXPECT_CALL(*backend_, doFetchLedgerObject(xrpl::uint256{kIndex1}, kRangeMax - 1, _))
+    EXPECT_CALL(*backend_, doFetchLedgerObjectSeq(xrpl::uint256{kIndex1}, kRangeMax - 2, _))
+        .WillOnce(Return(uint32_t{kRangeMax - 4}));
+    EXPECT_CALL(*backend_, doFetchLedgerObject(xrpl::uint256{kIndex1}, kRangeMax - 5, _))
         .WillOnce(Return(std::optional<Blob>{}));
 
     runSpawn([&, this](auto yield) {
@@ -4202,9 +4207,11 @@ TEST_F(RPCLedgerEntryTest, LedgerEntryNotExist)
             fmt::format(
                 R"JSON({{
                     "index": "{}",
-                    "include_deleted": true
+                    "include_deleted": true,
+                    "ledger_index": {}
                 }})JSON",
-                kIndex1
+                kIndex1,
+                kRangeMax - 2
             )
         );
         auto const output = handler.process(req, Context{yield});
@@ -4212,6 +4219,10 @@ TEST_F(RPCLedgerEntryTest, LedgerEntryNotExist)
         auto const err = rpc::makeError(output.result.error());
         auto const myerr = err.at("error").as_string();
         EXPECT_EQ(myerr, "entryNotFound");
+        EXPECT_EQ(err.at("index").as_string(), kIndex1);
+        EXPECT_EQ(err.at("ledger_hash").as_string(), kLedgerHash);
+        EXPECT_EQ(err.at("ledger_index").as_uint64(), kRangeMax - 2);
+        EXPECT_TRUE(err.at("validated").as_bool());
     });
 }
 
@@ -4410,6 +4421,10 @@ TEST_F(RPCLedgerEntryTest, ObjectSeqNotExist)
         auto const err = rpc::makeError(output.result.error());
         auto const myerr = err.at("error").as_string();
         EXPECT_EQ(myerr, "entryNotFound");
+        EXPECT_EQ(err.at("index").as_string(), kIndex1);
+        EXPECT_EQ(err.at("ledger_hash").as_string(), kLedgerHash);
+        EXPECT_EQ(err.at("ledger_index").as_uint64(), kRangeMax);
+        EXPECT_TRUE(err.at("validated").as_bool());
     });
 }
 

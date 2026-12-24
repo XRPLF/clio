@@ -446,18 +446,29 @@ LedgerEntryHandler::process(LedgerEntryHandler::Input const& input, Context cons
 
     auto const& lgrInfo = *expectedLgrInfo;
     auto output = LedgerEntryHandler::Output{};
+    auto const entryNotFound = [&] {
+        return Error{Status{
+            XrpldError::RpcEntryNotFound,
+            ExtraInfo{
+                {JS(index), xrpl::strHex(key)},
+                {JS(ledger_hash), xrpl::strHex(lgrInfo.hash)},
+                {JS(ledger_index), std::uint64_t{lgrInfo.seq}},
+                {JS(validated), output.validated},
+            }
+        }};
+    };
     auto ledgerObject = sharedPtrBackend_->fetchLedgerObject(key, lgrInfo.seq, ctx.yield);
 
     if (not ledgerObject.has_value() or ledgerObject->empty()) {
         if (not input.includeDeleted)
-            return Error{Status{XrpldError::RpcEntryNotFound}};
+            return entryNotFound();
         auto const deletedSeq =
             sharedPtrBackend_->fetchLedgerObjectSeq(key, lgrInfo.seq, ctx.yield);
         if (not deletedSeq.has_value())
-            return Error{Status{XrpldError::RpcEntryNotFound}};
+            return entryNotFound();
         ledgerObject = sharedPtrBackend_->fetchLedgerObject(key, *deletedSeq - 1, ctx.yield);
         if (not ledgerObject.has_value() or ledgerObject->empty())
-            return Error{Status{XrpldError::RpcEntryNotFound}};
+            return entryNotFound();
         output.deletedLedgerIndex = deletedSeq;
     }
 
