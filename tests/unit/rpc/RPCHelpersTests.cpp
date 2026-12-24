@@ -340,7 +340,7 @@ TEST_F(RPCHelpersTest, EncodeCTID)
 {
     auto const ctid = encodeCTID(0x1234, 0x67, 0x89);
     ASSERT_TRUE(ctid);
-    EXPECT_EQ(*ctid, "C000123400670089");  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_EQ(*ctid, "C000123400670089");
     EXPECT_FALSE(encodeCTID(0x1FFFFFFF, 0x67, 0x89));
 }
 
@@ -354,7 +354,6 @@ TEST_F(RPCHelpersTest, DecodeCTIDString)
 {
     auto const ctid = decodeCTID("C000123400670089");
     ASSERT_TRUE(ctid);
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(*ctid, std::make_tuple(0x1234, 0x67, 0x89));
     EXPECT_FALSE(decodeCTID("F000123400670089"));
     EXPECT_FALSE(decodeCTID("F0001234006700"));
@@ -366,7 +365,6 @@ TEST_F(RPCHelpersTest, DecodeCTIDInt)
     uint64_t ctidStr = 0xC000123400670089;
     auto const ctid = decodeCTID(ctidStr);
     ASSERT_TRUE(ctid);
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(*ctid, std::make_tuple(0x1234, 0x67, 0x89));
     ctidStr = 0xF000123400670089;
     EXPECT_FALSE(decodeCTID(ctidStr));
@@ -744,7 +742,7 @@ TEST_F(RPCHelpersTest, ParseBookDomainCheckedBeforeBadMarket)
     auto const account = getAccountIdWithString(kAccount);
     auto const usd = xrpl::Asset{xrpl::Issue{xrpl::toCurrency("USD"), account}};
 
-    // Identical assets (badMarket) AND a malformed domain: rippled's doBookOffers parses the
+    // Identical assets (badMarket) AND a malformed domain: xrpld's doBookOffers parses the
     // domain before the "taker_gets same as taker_pays" check, so the domain error wins.
     auto const book = rpc::parseBook(usd, usd, std::string{"notavalidhex"});
     ASSERT_FALSE(book.has_value());
@@ -994,7 +992,7 @@ TEST_F(RPCHelpersTest, AccountHoldsMPT_HolderUnauthorizedReturnsZero)
     auto const issuanceKey = xrpl::keylet::mptokenIssuance(mptIssue.getMptID()).key;
 
     // Issuance requires auth; the holder's token is NOT authorized -> spendable balance is zero,
-    // even though the freeze flags are clear. Mirrors rippled's ZeroIfUnauthorized.
+    // even though the freeze flags are clear. Mirrors xrpld's ZeroIfUnauthorized.
     auto const token = createMpTokenObject(kAccount2, mptIssue.getMptID(), 7);
     auto const issuance =
         createMptIssuanceObject(kAccount, 2, std::nullopt, xrpl::lsfMPTRequireAuth);

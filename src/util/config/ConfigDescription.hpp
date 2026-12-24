@@ -241,12 +241,12 @@ This document provides a list of all available Clio configuration properties in 
         KV{
             .key = "forwarding.cache_timeout",
             .value = "Specifies the timeout duration (in seconds) for the forwarding cache used "
-                     "in `rippled` communication. A value of `0` means disabling this feature.",
+                     "in `xrpld` communication. A value of `0` means disabling this feature.",
         },
         KV{
             .key = "forwarding.request_timeout",
             .value = "Specifies the timeout duration (in seconds) for the forwarding request used "
-                     "in `rippled` communication.",
+                     "in `xrpld` communication.",
         },
         KV{
             .key = "rpc.cache_timeout",
@@ -343,7 +343,7 @@ This document provides a list of all available Clio configuration properties in 
         KV{
             .key = "subscription_workers",
             .value = "The number of worker threads or processes that are responsible for managing "
-                     "and processing subscription-based tasks from `rippled`.",
+                     "and processing subscription-based tasks from `xrpld`.",
         },
         KV{
             .key = "graceful_period",
@@ -394,7 +394,7 @@ This document provides a list of all available Clio configuration properties in 
             .key = "cache.file.path",
             .value = "The path to a file where cache will be saved to on shutdown and loaded from "
                      "on startup. If the file couldn't be read Clio will load cache as usual "
-                     "(from DB or from rippled).",
+                     "(from DB or from xrpld).",
         },
         KV{
             .key = "cache.file.max_sequence_age",

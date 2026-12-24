@@ -18,7 +18,6 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <initializer_list>
 #include <optional>
 #include <string>
@@ -286,8 +285,7 @@ getClioConfig()
                 "database.cassandra.threads",
                 ConfigValue{ConfigType::Integer}
                     .defaultValue(
-                        static_cast<uint32_t>(std::thread::hardware_concurrency()),
-                        "The number of available CPU cores."
+                        std::thread::hardware_concurrency(), "The number of available CPU cores."
                     )
                     .withConstraint(gValidateUint32),
             },

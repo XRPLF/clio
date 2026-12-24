@@ -70,7 +70,6 @@ TEST_F(DelegateTransactionFilterTest, RoleAuthorizer_MatchesWhenUserIsSigner)
 
     auto const result = filter.check(blob);
     ASSERT_TRUE(result.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(result->account, kAccountOwner);
 }
 
@@ -100,7 +99,6 @@ TEST_F(DelegateTransactionFilterTest, RoleAuthorizer_WithCounterparty_Match)
 
     auto const result = filter.check(blob);
     ASSERT_TRUE(result.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(result->account, kAccountOwner);
 }
 
@@ -130,7 +128,6 @@ TEST_F(DelegateTransactionFilterTest, RoleActor_MatchesWhenUserIsOwner)
 
     auto const result = filter.check(blob);
     ASSERT_TRUE(result.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(result->account, kAccountDelegator);
 }
 
@@ -160,7 +157,6 @@ TEST_F(DelegateTransactionFilterTest, RoleActor_WithCounterparty_Match)
 
     auto const result = filter.check(blob);
     ASSERT_TRUE(result.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     EXPECT_EQ(result->account, kAccountDelegator);
 }
 

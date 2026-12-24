@@ -1,25 +1,61 @@
-include(CompilationEnv)
+#[===================================================================[
+   Compiler settings.
 
-set(COMPILER_FLAGS
+   The settings meant only for Clio's own code live in 'clio_options'.
+   The ones set with add_link_options and CMAKE_* variables apply to every target created afterwards.
+#]===================================================================]
+
+include_guard(GLOBAL)
+include(CompilationEnv)
+include(Options)
+include(Coverage)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
+set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
+# Nothing imports C++ modules, so don't scan the sources for them.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
+# Settings for Clio's own code only.
+add_library(clio_options INTERFACE)
+target_compile_features(clio_options INTERFACE cxx_std_23)
+target_include_directories(clio_options INTERFACE "${PROJECT_SOURCE_DIR}/src")
+
+if(is_linux)
+    # Note: -static-libstdc++ can statically link both libstdc++ and libc++
+    target_link_options(clio_options INTERFACE -static-libstdc++)
+endif()
+
+# libatomic is required for atomic operations on aarch64, linked statically on Linux.
+# It must precede the libraries on the link line:
+# protobuf links the shared libatomic,
+# and mold and lld take each symbol from the first library that defines it.
+if(is_arm64 AND is_linux)
+    target_link_options(
+        clio_options
+        INTERFACE LINKER:--push-state,-Bstatic -latomic LINKER:--pop-state
+    )
+endif()
+
+# The -Wno-* options must follow the options that enable those warnings.
+set(compiler_flags
     -pedantic
     -Wall
     -Wcast-align
     -Wdouble-promotion
-    -Werror
     -Wextra
     -Wformat=2
     -Wimplicit-fallthrough
     -Wmisleading-indentation
-    -Wno-dangling-else
-    -Wno-deprecated-declarations
-    -Wno-narrowing
-    -Wno-unused-but-set-variable
     -Wnon-virtual-dtor
     -Wnull-dereference
     -Wold-style-cast
     -Wpedantic
     -Wunreachable-code
     -Wunused
+    -Wno-dangling-else
+    -Wno-deprecated-declarations
+    -Wno-narrowing
+    -Wno-unused-but-set-variable
     # FIXME: The following bunch are needed for gcc12 atm.
     -Wno-missing-requires
     -Wno-restrict
@@ -29,20 +65,28 @@ set(COMPILER_FLAGS
     # TODO: Address these and others in https://github.com/XRPLF/clio/issues/1273
 )
 
-# TODO: re-enable when we change CI #884 if (is_gcc AND NOT lint) list(APPEND COMPILER_FLAGS -Wduplicated-branches
-# -Wduplicated-cond -Wlogical-op -Wuseless-cast ) endif ()
+# clang-tidy, which the lint option runs, doesn't know these GCC-only warnings.
+if(is_gcc AND NOT lint)
+    list(
+        APPEND compiler_flags
+        -Wduplicated-branches
+        -Wduplicated-cond
+        -Wlogical-op
+        -Wuseless-cast
+    )
+endif()
 
 if(is_any_clang)
     # gcc is too aggressive with shadowing
     # https://gcc.gnu.org/bugzilla/show_bug.cgi?id=78147
-    list(APPEND COMPILER_FLAGS -Wshadow)
+    list(APPEND compiler_flags -Wshadow)
 endif()
 
 if(is_apple_clang)
-    list(APPEND COMPILER_FLAGS -Wreorder-init-list)
+    list(APPEND compiler_flags -Wreorder-init-list)
 endif()
 
-if(SANITIZERS_ENABLED)
+if(SANITIZERS)
     # When building with sanitizers some compilers will actually produce extra warnings/errors. We don't want this yet,
     # at least not until we have fixed all runtime issues reported by the sanitizers. Once that is done we can start
     # removing some of these and trying to fix it in our codebase. We can never remove all of below because most of them
@@ -50,7 +94,7 @@ if(SANITIZERS_ENABLED)
     #
     # TODO: Address in https://github.com/XRPLF/clio/issues/1885
     list(
-        APPEND COMPILER_FLAGS
+        APPEND compiler_flags
         -Wno-error=tsan # Disables treating TSAN warnings as errors
         -Wno-tsan # Disables TSAN warnings (thread-safety analysis)
         -Wno-uninitialized # Disables warnings about uninitialized variables (AddressSanitizer,
@@ -73,17 +117,10 @@ endif()
 # the flags description
 
 if(time_trace)
-    if(is_any_clang)
-        list(APPEND COMPILER_FLAGS -ftime-trace)
-    else()
-        message(
-            FATAL_ERROR
-            "Clang or AppleClang is required to use `-ftime-trace`"
-        )
-    endif()
+    list(APPEND compiler_flags -ftime-trace)
 endif()
 
-target_compile_options(clio_options INTERFACE ${COMPILER_FLAGS})
+target_compile_options(clio_options INTERFACE ${compiler_flags})
 
 # Add debug symbols for all builds, including Release. This is needed to get useful stack traces in production.
 target_compile_options(clio_options INTERFACE -g)
@@ -105,3 +142,5 @@ if(
     string(STRIP "${CMAKE_CXX_FLAGS}" CMAKE_CXX_FLAGS)
     add_link_options($<$<LINK_LANGUAGE:CXX>:-stdlib=libstdc++>)
 endif()
+
+target_enable_coverage(clio_options INTERFACE)

@@ -175,7 +175,7 @@ INSTANTIATE_TEST_CASE_P(
             boost::beast::http::status::bad_request
         },
         ErrorHandlingSendErrorTestBundle{
-            "NotUpgradedConnection_RippledError",
+            "NotUpgradedConnection_XrpldError",
             false,
             rpc::Status{rpc::XrpldError::RpcTooBusy},
             R"JSON({"result":{"error":"tooBusy","error_code":9,"error_message":"The server is too busy to help you now.","status":"error","type":"response"}})JSON",

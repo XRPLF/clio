@@ -20,6 +20,7 @@ on:
       - conan.lock
       - "conan/**"
       - "cmake/**"
+      - "sanitizers/**"
       # We don't run sanitizers on code change, because it takes too long
       # - "src/**"
       # - "tests/**"
@@ -43,7 +44,7 @@ jobs:
     uses: ./.github/workflows/reusable-build-test.yml
     with:
       runs_on: heavy
-      container: '{ "image": "ghcr.io/xrplf/xrpld/nix-ubuntu:sha-b099b25" }'
+      container: '{ "image": "ghcr.io/xrplf/xrpld/nix-ubuntu:sha-d10aba2" }'
       download_ccache: false
       upload_ccache: false
       compiler: ${{ matrix.compiler }}

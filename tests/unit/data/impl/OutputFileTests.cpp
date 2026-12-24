@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <ios>
 #include <iterator>
@@ -55,10 +56,15 @@ TEST_F(OutputFileTest, WriteBasicTypes)
     std::string contents = readFileContents();
     EXPECT_EQ(contents.size(), sizeof(intValue) + sizeof(doubleValue) + sizeof(charValue));
 
-    auto* data = reinterpret_cast<char const*>(contents.data());
-    EXPECT_EQ(*reinterpret_cast<uint32_t const*>(data), intValue);
-    EXPECT_EQ(*reinterpret_cast<double const*>(data + sizeof(intValue)), doubleValue);
-    EXPECT_EQ(*(data + sizeof(intValue) + sizeof(doubleValue)), charValue);
+    // The double follows the uint32_t, so it is misaligned; copy the values out instead of
+    // dereferencing pointers into the buffer.
+    uint32_t readInt = 0;
+    double readDouble = 0;
+    std::memcpy(&readInt, contents.data(), sizeof(readInt));
+    std::memcpy(&readDouble, contents.data() + sizeof(readInt), sizeof(readDouble));
+    EXPECT_EQ(readInt, intValue);
+    EXPECT_EQ(readDouble, doubleValue);
+    EXPECT_EQ(contents[sizeof(intValue) + sizeof(doubleValue)], charValue);
 }
 
 TEST_F(OutputFileTest, WriteArray)

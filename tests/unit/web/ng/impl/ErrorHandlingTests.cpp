@@ -114,7 +114,7 @@ INSTANTIATE_TEST_CASE_P(
             boost::beast::http::status::bad_request
         },
         NgErrorHandlingMakeErrorTestBundle{
-            "HttpRequest_RippledError",
+            "HttpRequest_XrpldError",
             true,
             rpc::Status{rpc::XrpldError::RpcTooBusy},
             R"JSON({"result":{"error":"tooBusy","error_code":9,"error_message":"The server is too busy to help you now.","status":"error","type":"response"}})JSON",

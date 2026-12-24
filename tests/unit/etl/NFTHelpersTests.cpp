@@ -70,7 +70,6 @@ protected:
         if (sttx.getTxnType() == xrpl::ttNFTOKEN_MINT ||
             sttx.getTxnType() == xrpl::ttNFTOKEN_MODIFY) {
             ASSERT_TRUE(data.uri.has_value());
-            // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
             EXPECT_EQ(*data.uri, sttx.getFieldVL(xrpl::sfURI));
         } else {
             EXPECT_FALSE(data.uri.has_value());
@@ -150,7 +149,6 @@ TEST_F(NFTHelpersTest, NFTModifyWithURI)
     EXPECT_EQ(nftTxs.size(), 1);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, std::nullopt);
 }
 
@@ -164,7 +162,6 @@ TEST_F(NFTHelpersTest, NFTModifyWithoutURI)
     EXPECT_EQ(nftTxs.size(), 1);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, std::nullopt);
 }
 
@@ -179,7 +176,6 @@ TEST_F(NFTHelpersTest, NFTMintFromModifiedNode)
     EXPECT_EQ(nftTxs.size(), 1);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, kAccount);
 }
 
@@ -213,7 +209,6 @@ TEST_F(NFTHelpersTest, NFTMintFromCreatedNode)
     EXPECT_EQ(nftTxs.size(), 1);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, kAccount);
 }
 
@@ -230,7 +225,6 @@ TEST_F(NFTHelpersTest, NFTMintWithoutUriField)
     EXPECT_EQ(nftTxs.size(), 1);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, kAccount);
 }
 
@@ -261,7 +255,6 @@ TEST_F(NFTHelpersTest, NFTBurnFromDeletedNode)
     EXPECT_EQ(nftTxs.size(), 1);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, kAccount);
 }
 
@@ -291,7 +284,6 @@ TEST_F(NFTHelpersTest, NFTBurnFromModifiedNode)
     EXPECT_EQ(nftTxs.size(), 1);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, kAccount);
 }
 
@@ -371,7 +363,6 @@ TEST_F(NFTHelpersTest, NFTAcceptBuyerOffer)
     EXPECT_TRUE(nftDatas);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, kAccount);
 }
 
@@ -404,7 +395,6 @@ TEST_F(NFTHelpersTest, NFTAcceptSellerOfferFromCreatedNode)
     EXPECT_TRUE(nftDatas);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, kAccount);
 }
 
@@ -421,7 +411,6 @@ TEST_F(NFTHelpersTest, NFTAcceptSellerOfferFromModifiedNode)
     EXPECT_TRUE(nftDatas);
     verifyNFTTransactionsData(nftTxs[0], sttx, txMeta, kNftId);
     ASSERT_TRUE(nftDatas.has_value());
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     verifyNFTsData(*nftDatas, sttx, txMeta, kNftId, kAccount);
 }
 

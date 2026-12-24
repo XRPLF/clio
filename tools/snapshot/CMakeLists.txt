@@ -1,86 +1,82 @@
 # Build snapshot tool needed to be installed before building: go protoc-gen-go protoc-gen-go-grpc
 
-set(GO_EXECUTABLE "go")
-set(GO_SOURCE_DIR "${CMAKE_SOURCE_DIR}/tools/snapshot")
-set(PROTO_INC_DIR "${xrpl_PACKAGE_FOLDER_RELEASE}/include/xrpl/proto")
-set(PROTO_SOURCE_DIR "${PROTO_INC_DIR}/org/xrpl/rpc/v1/")
-set(GO_OUTPUT "${CMAKE_BINARY_DIR}/clio_snapshot")
-file(GLOB_RECURSE GO_SOURCES ${GO_SOURCE_DIR}/*.go)
+set(go_executable "go")
+set(go_source_dir "${CMAKE_CURRENT_SOURCE_DIR}")
+# Conan's CMakeDeps names the package folder of each configuration.
+set(proto_inc_dir
+    "$<IF:$<CONFIG:Debug>,${xrpl_PACKAGE_FOLDER_DEBUG},${xrpl_PACKAGE_FOLDER_RELEASE}>/include/xrpl/proto"
+)
+set(proto_source_dir "${proto_inc_dir}/org/xrpl/rpc/v1")
+set(go_output "${PROJECT_BINARY_DIR}/clio_snapshot")
+file(GLOB_RECURSE go_sources CONFIGURE_DEPENDS "${go_source_dir}/*.go")
 
-set(PROTO_FILES
-    ${PROTO_SOURCE_DIR}/xrp_ledger.proto
-    ${PROTO_SOURCE_DIR}/ledger.proto
-    ${PROTO_SOURCE_DIR}/get_ledger.proto
-    ${PROTO_SOURCE_DIR}/get_ledger_entry.proto
-    ${PROTO_SOURCE_DIR}/get_ledger_data.proto
-    ${PROTO_SOURCE_DIR}/get_ledger_diff.proto
+set(proto_names
+    xrp_ledger
+    ledger
+    get_ledger
+    get_ledger_entry
+    get_ledger_data
+    get_ledger_diff
 )
 
 execute_process(
-    COMMAND go env GOPATH
-    OUTPUT_VARIABLE GOPATH_VALUE
+    COMMAND "${go_executable}" env GOPATH
+    OUTPUT_VARIABLE gopath
     OUTPUT_STRIP_TRAILING_WHITESPACE
 )
 
 # Target Go package path
-set(GO_IMPORT_PATH "org/xrpl/rpc/v1")
+set(go_import_path "org/xrpl/rpc/v1")
 
-# Initialize the options strings
-set(GO_OPTS "")
-set(GRPC_OPTS "")
-
-# Loop through each proto file
-foreach(proto ${PROTO_FILES})
-    get_filename_component(proto_filename ${proto} NAME)
-
-    # Build the --go_opt and --go-grpc_opt mappings
-    set(GO_OPTS
-        ${GO_OPTS}
-        --go_opt=M${GO_IMPORT_PATH}/${proto_filename}=${GO_IMPORT_PATH}
+# The --go_opt and --go-grpc_opt mappings of each proto file
+set(go_opts)
+set(grpc_opts)
+foreach(name IN LISTS proto_names)
+    list(
+        APPEND go_opts
+        "--go_opt=M${go_import_path}/${name}.proto=${go_import_path}"
     )
-    set(GRPC_OPTS
-        ${GRPC_OPTS}
-        --go-grpc_opt=M${GO_IMPORT_PATH}/${proto_filename}=${GO_IMPORT_PATH}
+    list(
+        APPEND grpc_opts
+        "--go-grpc_opt=M${go_import_path}/${name}.proto=${go_import_path}"
     )
 endforeach()
 
-foreach(proto ${PROTO_FILES})
-    get_filename_component(proto_name ${proto} NAME_WE)
+set(generated_go_files)
+foreach(name IN LISTS proto_names)
+    set(proto "${proto_source_dir}/${name}.proto")
+    set(generated_go_file "${go_source_dir}/${go_import_path}/${name}.pb.go")
     add_custom_command(
-        OUTPUT ${GO_SOURCE_DIR}/${GO_IMPORT_PATH}/${proto_name}.pb.go
+        OUTPUT "${generated_go_file}"
         COMMAND
-            protoc ${GO_OPTS} ${GRPC_OPTS} --go-grpc_out=${GO_SOURCE_DIR}
-            -I${PROTO_INC_DIR} ${proto}
-            --plugin=${GOPATH_VALUE}/bin/protoc-gen-go
-            --plugin=${GOPATH_VALUE}/bin/protoc-gen-go-grpc
-            --go_out=${GO_SOURCE_DIR}/
-        DEPENDS ${proto}
-        COMMENT "Generating Go code for ${proto}"
+            protoc ${go_opts} ${grpc_opts} "--go-grpc_out=${go_source_dir}"
+            "-I${proto_inc_dir}" "${proto}"
+            "--plugin=${gopath}/bin/protoc-gen-go"
+            "--plugin=${gopath}/bin/protoc-gen-go-grpc"
+            "--go_out=${go_source_dir}/"
+        DEPENDS "${proto}"
+        COMMENT "Generating Go code for ${name}.proto"
         VERBATIM
     )
-
-    list(
-        APPEND GENERATED_GO_FILES
-        ${GO_SOURCE_DIR}/${GO_IMPORT_PATH}/${proto_name}.pb.go
-    )
+    list(APPEND generated_go_files "${generated_go_file}")
 endforeach()
 
-add_custom_target(build_clio_snapshot ALL DEPENDS run_go_tests ${GO_OUTPUT})
+add_custom_target(build_clio_snapshot ALL DEPENDS run_go_tests "${go_output}")
 
 add_custom_target(
     run_go_tests
-    COMMAND go test ./...
-    WORKING_DIRECTORY ${GO_SOURCE_DIR}
-    DEPENDS ${GENERATED_GO_FILES}
+    COMMAND "${go_executable}" test ./...
+    WORKING_DIRECTORY "${go_source_dir}"
+    DEPENDS ${generated_go_files}
     COMMENT "Running clio_snapshot unittests"
     VERBATIM
 )
 
 add_custom_command(
-    OUTPUT ${GO_OUTPUT}
-    COMMAND ${GO_EXECUTABLE} build -o ${GO_OUTPUT} ${GO_SOURCE_DIR}
-    WORKING_DIRECTORY ${GO_SOURCE_DIR}
-    DEPENDS ${GO_SOURCES}
+    OUTPUT "${go_output}"
+    COMMAND "${go_executable}" build -o "${go_output}" "${go_source_dir}"
+    WORKING_DIRECTORY "${go_source_dir}"
+    DEPENDS ${go_sources}
     COMMENT "Building clio_snapshot"
     VERBATIM
 )

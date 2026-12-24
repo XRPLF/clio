@@ -20,7 +20,7 @@ namespace rpc {
 /**
  * @brief BookChangesHandler returns the order book changes for a given ledger.
  *
- * This API is not documented in the rippled API documentation.
+ * This API is not documented in the xrpld API documentation.
  */
 class BookChangesHandler : public rpc::HandlerFor<rpc::spec::handlers::book_changes::Input> {
     std::shared_ptr<BackendInterface> sharedPtrBackend_;

@@ -14,7 +14,7 @@ target_sources(
         rpc/WorkQueueBenchmarks.cpp
 )
 
-include(deps/gbench)
+find_package(benchmark REQUIRED CONFIG)
 
 target_include_directories(clio_benchmark PRIVATE .)
 target_link_libraries(
@@ -23,5 +23,5 @@ target_link_libraries(
 )
 set_target_properties(
     clio_benchmark
-    PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
+    PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
 )

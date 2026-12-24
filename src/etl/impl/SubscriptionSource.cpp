@@ -68,7 +68,7 @@ SubscriptionSource::SubscriptionSource(
           PrometheusService::gaugeInt(
               "subscription_source_last_message_time",
               util::prometheus::Labels({{"source", fmt::format("{}:{}", ip, wsPort)}}),
-              "Seconds since epoch of the last message received from rippled subscription streams"
+              "Seconds since epoch of the last message received from xrpld subscription streams"
           )
       )
 {
@@ -234,7 +234,7 @@ SubscriptionSource::handleMessage(std::string const& message)
 
         } else {
             if (isForwarding_) {
-                // Clio as rippled's proposed_transactions subscriber, will receive two jsons for
+                // Clio as xrpld's proposed_transactions subscriber, will receive two jsons for
                 // each transaction 1 - Proposed transaction 2 - Validated transaction.
                 // Only forward proposed transaction, validated transactions are sent by Clio itself
                 if (object.contains(JS(transaction)) and !object.contains(JS(meta))) {

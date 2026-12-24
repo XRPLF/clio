@@ -1,0 +1,6 @@
+# Fix the underlying issue instead of adding a suppression here, and remove a suppression once it is fixed.
+#
+# Every executable has these suppressions compiled in (see https://github.com/XRPLF/xrpld/blob/develop/docs/build/sanitizers.md).
+# Format: <type>:<pattern>, where the type is race, deadlock, signal, mutex or called_from_lib,
+# and the pattern matches a function, file or module name.
+# More info: https://github.com/google/sanitizers/wiki/ThreadSanitizerSuppressions

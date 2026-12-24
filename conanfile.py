@@ -45,6 +45,8 @@ class ClioConan(ConanFile):
         "bin/nix/default-loader-path.sh",
         "CMakeLists.txt",
         "cmake/*",
+        "package/*",
+        "sanitizers/suppressions/*",
         "src/*",
     )
 
@@ -89,6 +91,12 @@ class ClioConan(ConanFile):
             env.vars(self).save_script("clio_version")
 
         tc = CMakeToolchain(self)
+        # The include folders of the dependencies, for the sanitizer ignore list.
+        tc.variables["DEPENDENCY_INCLUDE_DIRS"] = ";".join(
+            include_dir.replace("\\", "/")
+            for dep in self.dependencies.filter({"build": False}).values()
+            for include_dir in dep.cpp_info.aggregated_components().includedirs
+        )
         tc.generate()
 
     def build(self):

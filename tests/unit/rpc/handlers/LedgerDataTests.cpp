@@ -719,7 +719,7 @@ TEST_F(RPCLedgerDataHandlerTest, BinaryNoLimitUsesBinaryDefault)
     ON_CALL(*backend_, doFetchSuccessorKey(_, kRangeMax, _))
         .WillByDefault(Return(xrpl::uint256{kIndex2}));
 
-    while ((limit--) != 0u) {
+    for (; limit > 0; --limit) {
         auto const line = createRippleStateLedgerObject(
             "USD", kAccount2, 10, kAccount, 100, kAccount2, 200, kTxnId, 123
         );
@@ -754,7 +754,7 @@ TEST_F(RPCLedgerDataHandlerTest, BinaryLimitMoreThanMax)
     ON_CALL(*backend_, doFetchSuccessorKey(_, kRangeMax, _))
         .WillByDefault(Return(xrpl::uint256{kIndex2}));
 
-    while ((limit--) != 0u) {
+    for (; limit > 0; --limit) {
         auto const line = createRippleStateLedgerObject(
             "USD", kAccount2, 10, kAccount, 100, kAccount2, 200, kTxnId, 123
         );
@@ -802,7 +802,7 @@ TEST_F(RPCLedgerDataHandlerTest, JsonLimitMoreThanMax)
     ON_CALL(*backend_, doFetchSuccessorKey(_, kRangeMax, _))
         .WillByDefault(Return(xrpl::uint256{kIndex2}));
 
-    while ((limit--) != 0u) {
+    for (; limit > 0; --limit) {
         auto const line = createRippleStateLedgerObject(
             "USD", kAccount2, 10, kAccount, 100, kAccount2, 200, kTxnId, 123
         );

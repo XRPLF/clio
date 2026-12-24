@@ -1,0 +1,65 @@
+# cspell:words cassa charconv
+# Fix the underlying issue instead of adding a suppression here, and remove a suppression once it is fixed.
+#
+# Every executable has these suppressions compiled in (see https://github.com/XRPLF/xrpld/blob/develop/docs/build/sanitizers.md).
+# Format: <check>:<pattern>, e.g. unsigned-integer-overflow:bits/random.tcc
+# More info: https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html#runtime-suppressions
+
+# Patterns match substrings of the reported source path.
+# Avoid `*` and `$` in a pattern. The runtime writes to such a pattern while it matches, without a
+# lock, so a match can fail when two threads report at once.
+# The runtime only knows the file:line of a report, not the enclosing function, so key each
+# suppression by the file and name the construct in a comment.
+
+# =============================================================================
+# Third-party code
+# =============================================================================
+
+# OpenSSL builds inside its source root, so its paths start with `crypto/` or `providers/`.
+# Its generic containers (OBJ_bsearch, OPENSSL_sk_*), ASN.1 callbacks and provider dispatch
+# tables call typed callbacks through void-pointer function types.
+function:^crypto/
+function:^providers/
+
+# cassandra-cpp-driver hands out its C++ objects as the opaque types of its C API (CassFuture_,
+# CassStatement_, ...) and casts them back, which the vptr check reports. Its murmur3 token hashing
+# relies on signed overflow.
+# Conan names a build folder after the first five letters of the package name plus a hash, so the
+# pattern is the start of that folder. A bare `cassa` would also match Clio's own `cassandra` folders.
+vptr:/p/b/cassa
+signed-integer-overflow:/p/b/cassa
+
+# =============================================================================
+# Standard library
+# =============================================================================
+
+# With Clang, Clio is compiled with the unsigned-integer-overflow check, which reports defined
+# behavior. The standard library wraps unsigned values by design.
+unsigned-integer-overflow:basic_string.h
+unsigned-integer-overflow:bits/align.h
+unsigned-integer-overflow:bits/basic_string.tcc
+unsigned-integer-overflow:bits/chrono.h
+unsigned-integer-overflow:bits/random.h
+unsigned-integer-overflow:bits/random.tcc
+unsigned-integer-overflow:bits/stl_algobase.h
+unsigned-integer-overflow:bits/stl_uninitialized.h
+unsigned-integer-overflow:bits/string_view.tcc
+unsigned-integer-overflow:bits/uniform_int_dist.h
+unsigned-integer-overflow:string_view
+unsigned-integer-overflow:__random/seed_seq.h
+unsigned-integer-overflow:__charconv/traits.h
+unsigned-integer-overflow:__chrono/duration.h
+unsigned-integer-overflow:__memory/align.h
+# libstdc++ <bit>, <chrono> and <format> are top-level headers rather than ones under bits/.
+# The folder between is the compiler version, so these entries need the `*`.
+unsigned-integer-overflow:include/c++/*/bit
+unsigned-integer-overflow:include/c++/*/chrono
+unsigned-integer-overflow:include/c++/*/format
+
+# =============================================================================
+# Clio code
+# =============================================================================
+
+# TokenRangesProvider::getRanges splits the int64 token range in uint64 arithmetic: adding the
+# offset of a range to INT64_MIN wraps past UINT64_MAX by design.
+unsigned-integer-overflow:migration/cassandra/impl/FullTableScanner.hpp

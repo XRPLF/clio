@@ -221,7 +221,7 @@ TEST_P(RPCEngineFlowParameterTest, Test)
     );
 
     if (testBundle.forwarded) {
-        EXPECT_CALL(*mockLoadBalancerPtr_, forwardToRippled)
+        EXPECT_CALL(*mockLoadBalancerPtr_, forwardToXrpld)
             .WillOnce(Return(
                 std::expected<boost::json::object, rpc::ClioError>(
                     boost::json::parse(kForwardReply).as_object()

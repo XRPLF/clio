@@ -141,9 +141,9 @@ ClioApplication::run(bool const useNgWebServer)
     // Tracks which ledgers have been validated by the network
     auto const ledgers = etl::NetworkValidatedLedgers::makeValidatedLedgers();
 
-    // Handles the connection to one or more rippled nodes.
+    // Handles the connection to one or more xrpld nodes.
     // ETL uses the balancer to extract data.
-    // The server uses the balancer to forward RPCs to a rippled node.
+    // The server uses the balancer to forward RPCs to an xrpld node.
     // The balancer itself publishes to streams (transactions_proposed and accounts_proposed)
     auto const balancer = etl::LoadBalancer::makeLoadBalancer(
         config_, ioc, backend, subscriptions, std::make_unique<util::MTRandomGenerator>(), ledgers

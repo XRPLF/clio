@@ -30,7 +30,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/xrplf/xrpld/nix-ubuntu:sha-b099b25
+      image: ghcr.io/xrplf/xrpld/nix-ubuntu:sha-d10aba2
 
     steps:
       - name: Checkout
@@ -39,7 +39,7 @@ jobs:
           lfs: true
 
       - name: Prepare runner
-        uses: XRPLF/actions/prepare-runner@ba4475f58ef1ee5432a99db6f1d79911bf32e703
+        uses: XRPLF/actions/prepare-runner@98df7bac3bcbea342c2da67a179bec8861f20658
         with:
           enable_ccache: false
 
@@ -51,7 +51,7 @@ jobs:
 
       - name: Configure CMake
         working-directory: build_docs
-        run: cmake ../docs
+        run: cmake -Ddocs_only=ON ..
 
       - name: Build
         working-directory: build_docs
@@ -62,9 +62,9 @@ jobs:
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: build_docs/html
+          path: build_docs/docs/html
           name: docs-develop
 
   deploy:

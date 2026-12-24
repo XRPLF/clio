@@ -7,12 +7,12 @@
 
 - [Python 3.7](https://www.python.org/downloads/)
 - [Conan 2.20.1](https://conan.io/downloads.html)
-- [CMake 3.20](https://cmake.org/download/)
+- [CMake 4.0](https://cmake.org/download/)
 - [**Optional**] [GCovr](https://gcc.gnu.org/onlinedocs/gcc/Gcov.html): needed for code coverage generation
 - [**Optional**] [CCache](https://ccache.dev/): speeds up compilation if you are going to compile Clio often
 
 We use the Nix-based Docker image `ghcr.io/xrplf/xrpld/nix-ubuntu` to build `Clio`, see [Building Clio with Docker](#building-clio-with-docker).
-This image is produced by [xrpld](https://github.com/XRPLF/rippled) and ships the compilers and tools listed below.
+This image is produced by [xrpld](https://github.com/XRPLF/xrpld) and ships the compilers and tools listed below.
 
 The same environment is available locally as a [Nix](https://nixos.org/) dev shell, reused from `xrpld` through [`flake.nix`](../flake.nix):
 
@@ -23,7 +23,7 @@ nix develop .#clang  # or .#gcc, .#apple-clang
 
 The shell uses its own Conan home, `~/.conan2-nix`, and sets it up on entry.
 With [direnv](https://direnv.net/), run `direnv allow` once to enter the shell automatically, using the provided `.envrc`.
-See [xrpld's Nix guide](https://github.com/XRPLF/rippled/blob/develop/docs/build/nix.md) for more details.
+See [xrpld's Nix guide](https://github.com/XRPLF/xrpld/blob/develop/docs/build/nix.md) for more details.
 
 The following compiler version are guaranteed to work.
 Any compiler with lower version may not be able to build Clio:
@@ -157,24 +157,56 @@ To update a lockfile, run from the repository root: `./conan/lockfile/regenerate
 
 ### CMake options
 
-There are several CMake options you can use to customize the build:
+#### What to build
 
-| CMake Option          | Default | CMake Target                                             | Description                           |
-| --------------------- | ------- | -------------------------------------------------------- | ------------------------------------- |
-| `-Dcoverage`          | OFF     | `clio_tests-ccov`                                        | Enables code coverage generation      |
-| `-Dtests`             | OFF     | `clio_tests`                                             | Enables unit tests                    |
-| `-Dintegration_tests` | OFF     | `clio_integration_tests`                                 | Enables integration tests             |
-| `-Dbenchmark`         | OFF     | `clio_benchmark`                                         | Enables benchmark executable          |
-| `-Ddocs`              | OFF     | `docs`                                                   | Enables API documentation generation  |
-| `-Dlint`              | OFF     | See [#clang-tidy](#using-clang-tidy-for-static-analysis) | Enables `clang-tidy` static analysis  |
-| `-Dsan`               | N/A     | N/A                                                      | Enables Sanitizer (asan, tsan, ubsan) |
-| `-Dpackage`           | OFF     | N/A                                                      | Creates a debian package              |
+| Option              | Default | Target                   | Description                       |
+| ------------------- | ------- | ------------------------ | --------------------------------- |
+| `tests`             | OFF     | `clio_tests`             | Build the unit tests.             |
+| `integration_tests` | OFF     | `clio_integration_tests` | Build the integration tests.      |
+| `benchmark`         | OFF     | `clio_benchmark`         | Build the benchmarks.             |
+| `snapshot`          | OFF     | `build_clio_snapshot`    | Build the snapshot tool.          |
+| `docs`              | OFF     | `docs`                   | Add the API docs target.          |
+| `docs_only`         | OFF     | `docs`                   | Configure only the `docs` target. |
+| `package`           | OFF     | `package`                | Build the Debian package.         |
+
+#### Compiling and linking
+
+| Option     | Default | Description                             |
+| ---------- | ------- | --------------------------------------- |
+| `verbose`  | OFF     | Print the compiler and linker commands. |
+| `use_mold` | ON      | Use `mold` if available (Linux).        |
+| `use_lld`  | ON      | Use `lld` if available (Linux, Clang).  |
+
+Only the `Debug` and `Release` build types are supported, and `CMAKE_BUILD_TYPE` defaults to `Release`.
+
+On Linux, the first available enabled linker is used.
+`CMAKE_LINKER_TYPE` overrides the choice on any platform.
+
+#### Instrumentation and analysis
+
+| Option                | Default        | Description                                                                                |
+| --------------------- | -------------- | ------------------------------------------------------------------------------------------ |
+| `coverage`            | OFF            | Instrument the build and add the `coverage_report` target.                                 |
+| `coverage_format`     | `html-details` | Format of the coverage report: `html-details`, `html`, `xml`, `json`, `lcov` or `txt`.     |
+| `coverage_extra_args` |                | Extra `gcovr` arguments.                                                                   |
+| `lint`                | OFF            | Run `clang-tidy` while compiling, see [clang-tidy](#using-clang-tidy-for-static-analysis). |
+| `time_trace`          | OFF            | Write `-ftime-trace` compiler trace reports (Clang).                                       |
+
+#### Shared CMake modules
+
+The modules in [`cmake/shared`](../cmake/shared) are shared with [xrpld](https://github.com/XRPLF/xrpld/tree/develop/cmake/shared).
+Keep them identical to xrpld's copies: change them in xrpld first, then copy them here.
+
+### Building with sanitizers
+
+To build Clio with `AddressSanitizer`, `ThreadSanitizer` or `UndefinedBehaviorSanitizer`, follow [xrpld's sanitizer guide](https://github.com/XRPLF/xrpld/blob/develop/docs/build/sanitizers.md). Clio's runtime options and suppressions are in [`sanitizers/suppressions`](../sanitizers/suppressions), and every executable has them compiled in.
 
 ### Generating API docs for Clio
 
 The API documentation for Clio is generated by [Doxygen](https://www.doxygen.nl/index.html). If you want to generate the API documentation when building Clio, make sure to install Doxygen 1.14.0 on your system.
 
 To generate the API docs, please use CMake option `-Ddocs=ON` as described above and build the `docs` target.
+To build only the docs, without installing the dependencies through conan, configure with `-Ddocs_only=ON` instead.
 
 To view the generated files, go to `build/docs/html`.
 Open the `index.html` file in your browser to see the documentation pages.
@@ -186,30 +218,30 @@ Open the `index.html` file in your browser to see the documentation pages.
 It is also possible to build Clio using [Docker](https://www.docker.com/) if you don't want to install all the dependencies on your machine.
 
 ```sh
-docker run -it ghcr.io/xrplf/xrpld/nix-ubuntu:sha-b099b25
+docker run -it ghcr.io/xrplf/xrpld/nix-ubuntu:sha-d10aba2
 git clone https://github.com/XRPLF/clio
 cd clio
 ```
 
 Follow the same steps in the [Building Clio](#building-clio) section. You can use `--profile:all gcc` or `--profile:all clang` with the `conan install` command to choose the desired compiler.
 
-## Developing against `rippled` in standalone mode
+## Developing against `xrpld` in standalone mode
 
-If you wish to develop against a `rippled` instance running in standalone mode there are a few quirks of both Clio and `rippled` that you need to keep in mind. You must:
+If you wish to develop against an `xrpld` instance running in standalone mode there are a few quirks of both Clio and `xrpld` that you need to keep in mind. You must:
 
-1. Advance the `rippled` ledger to at least ledger 256.
+1. Advance the `xrpld` ledger to at least ledger 256.
 2. Wait 10 minutes before first starting Clio against this standalone node.
 
 ## Building with a Custom `libxrpl`
 
-Sometimes, during development, you need to build against a custom version of `libxrpl`. (For example, you may be developing compatibility for a proposed amendment that is not yet merged to the main `rippled` codebase.) To build Clio with compatibility for a custom fork or branch of `rippled`, follow these steps:
+Sometimes, during development, you need to build against a custom version of `libxrpl`. (For example, you may be developing compatibility for a proposed amendment that is not yet merged to the main `xrpld` codebase.) To build Clio with compatibility for a custom fork or branch of `xrpld`, follow these steps:
 
-1. First, pull/clone the appropriate `rippled` version and switch to the branch you want to build.
-   The following example uses a `2.5.0-rc1` tag of rippled in the main branch:
+1. First, pull/clone the appropriate `xrpld` version and switch to the branch you want to build.
+   The following example uses a `2.5.0-rc1` tag of xrpld in the main branch:
 
    ```sh
-   git clone https://github.com/XRPLF/rippled/
-   cd rippled
+   git clone https://github.com/XRPLF/xrpld/
+   cd xrpld
    git checkout 2.5.0-rc1
    ```
 
@@ -221,7 +253,7 @@ Sometimes, during development, you need to build against a custom version of `li
 
 3. Patch your local Clio build to use the right package.
 
-   Edit `conanfile.py` in the Clio repository root. Replace the `xrpl` requirement with the custom package version from the previous step. This must also include the current version number from your `rippled` branch. For example:
+   Edit `conanfile.py` in the Clio repository root. Replace the `xrpl` requirement with the custom package version from the previous step. This must also include the current version number from your `xrpld` branch. For example:
 
    ```py
    # ... (excerpt from conanfile.py)

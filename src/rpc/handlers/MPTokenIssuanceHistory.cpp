@@ -122,7 +122,7 @@ MPTokenIssuanceHistoryHandler::resolveSequenceRange(Input const& input, Context 
         return Error{Status{XrpldError::RpcLgrIdxsInvalid}};
 
     if (not input.ledger.isUnspecified()) {
-        // rippled does not have this check
+        // xrpld does not have this check
         if (input.ledgerIndexMax.has_value() || input.ledgerIndexMin.has_value())
             return Error{Status{XrpldError::RpcInvalidParams, "containsLedgerSpecifierAndRange"}};
 

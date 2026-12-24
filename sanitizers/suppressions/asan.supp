@@ -1,0 +1,5 @@
+# Fix the underlying issue instead of adding a suppression here, and remove a suppression once it is fixed.
+#
+# Every executable has these suppressions compiled in (see https://github.com/XRPLF/xrpld/blob/develop/docs/build/sanitizers.md).
+# Supported suppression types: interceptor_name, interceptor_via_fun, interceptor_via_lib and odr_violation.
+# More info: https://github.com/google/sanitizers/wiki/AddressSanitizer

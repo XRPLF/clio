@@ -21,13 +21,22 @@ The coverage report is created when the following steps are completed, in order:
 3. Completed run of `gcovr` tool, which internally invokes either `gcov` or `llvm-cov`
    to assemble both instrumentation data and coverage capture data into a coverage report.
 
-The above steps are automated into a single target `coverage_report`. The instrumented `clio_tests` binary can also be used for running regular unit tests.
+The `coverage_report` target performs the last step only, so build and run the tests first:
 
-In case of a spurious failure of unit tests, it is possible to re-run the `coverage_report` target without rebuilding the `clio_tests` binary (since it is simply a dependency of the coverage report target).
+```sh
+cmake --build . --target clio_tests
+./clio_tests
+cmake --build . --target coverage_report
+```
 
-The default coverage report format is `html-details`, but developers can override it to any of the formats listed in `cmake/CodeCoverage.cmake` by setting `CODE_COVERAGE_REPORT_FORMAT` variable in `cmake`. For example, CI is setting this parameter to `xml` for the [codecov](https://codecov.io) integration.
+Each run of an instrumented binary adds to the coverage data.
+The instrumented `clio_tests` binary can also be used for running regular unit tests.
+
+The default coverage report format is `html-details`, but developers can override it with the `coverage_format` CMake option: one of `html-details`, `html`, `xml`, `json`, `lcov` or `txt`.
+Additional arguments for `gcovr` can be passed with the `coverage_extra_args` CMake option.
+For example, CI produces an `xml` report for the [codecov](https://codecov.io) integration.
 
 After the `coverage_report` target is completed, the generated coverage report will be stored inside the build directory as either:
 
-- A File named `coverage_report.*`, with a suitable extension for the report format.
-- A Directory named `coverage_report`, with `index.html` and other files inside, for `html-details` or `html-nested` report formats.
+- A Directory named `coverage_report`, with `index.html` and other files inside, for the `html-details` report format.
+- A File named `coverage_report.<format>` for the other report formats.

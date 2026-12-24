@@ -38,6 +38,23 @@ private:
 };
 
 /**
+ * @brief Convert the condition of an assertion to bool.
+ *
+ * Casting in the macro itself would make GCC's -Wuseless-cast warn whenever the condition is
+ * already a bool.
+ *
+ * @tparam T The type of the condition
+ * @param condition The condition to convert
+ * @return The condition as a bool
+ */
+template <typename T>
+[[nodiscard]] constexpr bool
+toBool(T const& condition)
+{
+    return static_cast<bool>(condition);
+}
+
+/**
  * @brief Assert that a condition is true
  * @note Calls std::exit if the condition is false
  *
@@ -91,7 +108,7 @@ assertImpl(
  * @param condition The condition to check
  * @param ... A fmt format string followed by its arguments, describing the failure
  */
-#define ASSERT(condition, ...)                                                                 \
-    util::impl::assertImpl(                                                                    \
-        std::source_location::current(), #condition, static_cast<bool>(condition), __VA_ARGS__ \
+#define ASSERT(condition, ...)                                                                  \
+    util::impl::assertImpl(                                                                     \
+        std::source_location::current(), #condition, util::impl::toBool(condition), __VA_ARGS__ \
     )

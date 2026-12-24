@@ -21,17 +21,17 @@ namespace etl {
  */
 struct ETLState {
     /**
-     * @brief The network ID reported by the rippled server.
+     * @brief The network ID reported by the xrpld server.
      *
-     * NOTE: Rippled NetworkID: Mainnet = 0; Testnet = 1; Devnet = 2
-     * However, if rippled is running on neither of these (ie. standalone mode) rippled will default
+     * NOTE: Xrpld NetworkID: Mainnet = 0; Testnet = 1; Devnet = 2
+     * However, if xrpld is running on neither of these (ie. standalone mode) xrpld will default
      * to 0, but is not included in the stateOpt response. Must manually add it here.
      */
     uint32_t networkID{0};
 
     /**
-     * @brief Fetch the ETL state from the rippled server
-     * @tparam Forward The type of the source; must provide `forwardToRippled`
+     * @brief Fetch the ETL state from the xrpld server
+     * @tparam Forward The type of the source; must provide `forwardToXrpld`
      * @param source The source to fetch the state from
      * @return The ETL state, nullopt if source not available
      */
@@ -39,9 +39,9 @@ struct ETLState {
     static std::optional<ETLState>
     fetchETLStateFromSource(Forward& source) noexcept
     {
-        auto const serverInfoRippled =
+        auto const serverInfoXrpld =
             data::synchronous([&source](auto yield) -> std::optional<boost::json::object> {
-                if (auto result = source.forwardToRippled(
+                if (auto result = source.forwardToXrpld(
                         {{"command", "server_info"}}, std::nullopt, {}, yield
                     )) {
                     return std::move(result).value();
@@ -49,8 +49,8 @@ struct ETLState {
                 return std::nullopt;
             });
 
-        if (serverInfoRippled && not serverInfoRippled->contains(JS(error))) {
-            return boost::json::value_to<ETLState>(boost::json::value(*serverInfoRippled));
+        if (serverInfoXrpld && not serverInfoXrpld->contains(JS(error))) {
+            return boost::json::value_to<ETLState>(boost::json::value(*serverInfoXrpld));
         }
 
         return std::nullopt;

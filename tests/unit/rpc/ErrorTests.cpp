@@ -81,25 +81,25 @@ TEST(RPCErrorsTest, SuccessToJSON)
     check(makeError(status), "unknown", XrpldError::RpcSuccess, "An unknown error code.");
 }
 
-TEST(RPCErrorsTest, RippledErrorToJSON)
+TEST(RPCErrorsTest, XrpldErrorToJSON)
 {
     auto const status = Status{XrpldError::RpcInvalidParams};
     check(makeError(status), "invalidParams", XrpldError::RpcInvalidParams, "Invalid parameters.");
 }
 
-TEST(RPCErrorsTest, RippledErrorFromStringToJSON)
+TEST(RPCErrorsTest, XrpldErrorFromStringToJSON)
 {
     auto const j = makeError(Status{"veryCustomError"});
     EXPECT_EQ(boost::json::value_to<std::string>(j.at("error")), "veryCustomError");
 }
 
-TEST(RPCErrorsTest, RippledErrorToJSONCustomMessage)
+TEST(RPCErrorsTest, XrpldErrorToJSONCustomMessage)
 {
     auto const status = Status{XrpldError::RpcInvalidParams, "custom"};
     check(makeError(status), "invalidParams", XrpldError::RpcInvalidParams, "custom");
 }
 
-TEST(RPCErrorsTest, RippledErrorToJSONCustomStrCodeAndMessage)
+TEST(RPCErrorsTest, XrpldErrorToJSONCustomStrCodeAndMessage)
 {
     auto const status = Status{XrpldError::RpcInvalidParams, "customCode", "customMessage"};
     check(makeError(status), "customCode", XrpldError::RpcInvalidParams, "customMessage");
@@ -126,6 +126,34 @@ TEST(RPCErrorsTest, ClioErrorToJSONCustomStrCodeAndMessage)
 {
     auto const status = Status{ClioError::RpcMalformedCurrency, "customCode", "customMessage"};
     check(makeError(status), "customCode", ClioError::RpcMalformedCurrency, "customMessage");
+}
+
+TEST(RPCErrorsTest, ForwardingErrorsToJSON)
+{
+    check(
+        makeError(Status{ClioError::RpcForwardingConnectionError}),
+        "connectionError",
+        ClioError::RpcForwardingConnectionError,
+        "Couldn't connect to xrpld."
+    );
+    check(
+        makeError(Status{ClioError::RpcForwardingRequestError}),
+        "requestError",
+        ClioError::RpcForwardingRequestError,
+        "Error sending request to xrpld."
+    );
+    check(
+        makeError(Status{ClioError::RpcForwardingTimeout}),
+        "timeout",
+        ClioError::RpcForwardingTimeout,
+        "Request to xrpld timed out."
+    );
+    check(
+        makeError(Status{ClioError::RpcForwardingInvalidResponse}),
+        "invalidResponse",
+        ClioError::RpcForwardingInvalidResponse,
+        "Xrpld returned an invalid response."
+    );
 }
 
 TEST(RPCErrorsTest, InvalidClioErrorToJSON)
@@ -188,10 +216,8 @@ TEST_P(WarningCodeTest, WarningToJSON)
 
 TEST(RPCErrorsTest, InvalidWarningToJSON)
 {
-    auto const notSanitizedMakeWarning = [] __attribute__((no_sanitize("undefined"))) {
-        return makeWarning(static_cast<WarningCode>(999999));
-    };
-    EXPECT_ANY_THROW((void)notSanitizedMakeWarning());
+    // Not an enumerator, but within the range of values of WarningCode, so the cast is defined
+    EXPECT_ANY_THROW((void)makeWarning(static_cast<WarningCode>(2000)));
 }
 
 struct StatusStreamTestBundle {
@@ -222,7 +248,7 @@ INSTANTIATE_TEST_SUITE_P(
             .expectedOutput = "Code: 0, Message: An unknown error code."
         },
         StatusStreamTestBundle{
-            .testName = "StatusWithRippledError",
+            .testName = "StatusWithXrpldError",
             .status = Status{XrpldError::RpcSuccess},
             .expectedOutput = "Code: 0, Message: An unknown error code."
         },
@@ -235,7 +261,7 @@ INSTANTIATE_TEST_SUITE_P(
         StatusStreamTestBundle{
             .testName = "StatusWithCodeAndExtraInfo",
             .status = Status{ClioError::RpcForwardingConnectionError, ExtraInfo{}},
-            .expectedOutput = "Code: 7000, Message: Couldn't connect to rippled., Extra Info: {}"
+            .expectedOutput = "Code: 7000, Message: Couldn't connect to xrpld., Extra Info: {}"
         },
         StatusStreamTestBundle{
             .testName = "StatusWithMessage",
@@ -243,7 +269,7 @@ INSTANTIATE_TEST_SUITE_P(
             .expectedOutput = "Code: -1, Message: test message."
         },
         StatusStreamTestBundle{
-            .testName = "StatusWithRippledErrorAndMessage",
+            .testName = "StatusWithXrpldErrorAndMessage",
             .status = Status{XrpldError::RpcSuccess, "test message."},
             .expectedOutput = "Code: 0, Message: test message."
         },
@@ -258,10 +284,10 @@ INSTANTIATE_TEST_SUITE_P(
                 Status{
                     ClioError::RpcForwardingInvalidResponse,
                     "invalidResponse",
-                    "Rippled returned an invalid response."
+                    "Xrpld returned an invalid response."
                 },
             .expectedOutput =
-                "Code: 7003, Error: invalidResponse, Message: Rippled returned an invalid response."
+                "Code: 7003, Error: invalidResponse, Message: Xrpld returned an invalid response."
         }
     ),
     tests::util::kNameGenerator

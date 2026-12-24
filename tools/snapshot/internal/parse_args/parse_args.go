@@ -32,8 +32,8 @@ func Parse() (*Args, error) {
 	seq := fs.Uint32("start_seq", 0, "Starting sequence number")
 	endSeq := fs.Uint32("end_seq", 0, "Ending sequence number")
 	path := fs.StringP("path", "p", "", "Path to the data")
-	grpcServer := fs.StringP("grpc_server", "g", "0.0.0.0:50051", "rippled's gRPC server address")
-	wsServer := fs.StringP("ws_server", "w", "0.0.0.0:6006", "rippled's gRPC server address")
+	grpcServer := fs.StringP("grpc_server", "g", "0.0.0.0:50051", "xrpld's gRPC server address")
+	wsServer := fs.StringP("ws_server", "w", "0.0.0.0:6006", "xrpld's gRPC server address")
 	serverMode := fs.BoolP("server", "s", false, "Start server mode")
 	showRange := fs.BoolP("range", "r", false, "Show the range of the snapshot")
 	getRange := fs.Bool("getRange", false, "Get the available DB range of the host")
@@ -42,7 +42,9 @@ func Parse() (*Args, error) {
 	username := fs.String("username", "", "Database username")
 	password := fs.String("password", "", "Database password")
 
-	fs.Parse(os.Args[1:])
+	if err := fs.Parse(os.Args[1:]); err != nil {
+		return nil, err
+	}
 
 	if *serverMode && *exportMode != "" {
 		return nil, fmt.Errorf("invalid usage: --server and --export cannot be used at the same time")

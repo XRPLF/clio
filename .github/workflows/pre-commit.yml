@@ -8,7 +8,7 @@ on:
 
 jobs:
   run-hooks:
-    uses: XRPLF/actions/.github/workflows/pre-commit.yml@7a72fb65e893860c516215261572cdaf95b8705e
+    uses: XRPLF/actions/.github/workflows/pre-commit.yml@88ab980597cd98e87df1cf7c333b768ab24975e5
     with:
       runs_on: heavy
       container: '{ "image": "ghcr.io/xrplf/xrpld/pre-commit:sha-d3a71b2" }'

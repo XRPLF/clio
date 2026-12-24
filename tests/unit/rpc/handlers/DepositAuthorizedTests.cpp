@@ -19,6 +19,8 @@
 #include <xrpl/protocol/Indexes.h>
 #include <xrpl/protocol/LedgerFormats.h>
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <optional>
 #include <ranges>
@@ -844,6 +846,74 @@ TEST_F(RPCDepositAuthorizedTest, DuplicateCredentialsReturnsFalse)
             kLedgerHash,
             xrpl::strHex(credentialIndex),
             xrpl::strHex(credentialIndex)
+        )
+    );
+
+    runSpawn([&, this](auto yield) {
+        auto const handler = AnyHandler{DepositAuthorizedHandler{backend_}};
+        auto const output = handler.process(input, Context{yield});
+
+        ASSERT_FALSE(output);
+        auto const err = rpc::makeError(output.result.error());
+        EXPECT_EQ(err.at("error").as_string(), "badCredentials");
+        EXPECT_EQ(err.at("error_message").as_string(), "duplicates in credentials.");
+    });
+}
+
+TEST_F(RPCDepositAuthorizedTest, CaseVariantDuplicateCredentialsReturnsFalse)
+{
+    auto const ledgerHeader = createLedgerHeader(kLedgerHash, 30, 34);
+
+    EXPECT_CALL(*backend_, fetchLedgerByHash(xrpl::uint256{kLedgerHash}, _))
+        .WillOnce(Return(ledgerHeader));
+
+    auto const account1Root = createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2);
+    auto const account2Root =
+        createAccountRootObject(kAccount2, xrpl::lsfDepositAuth, 2, 200, 2, kIndex2, 2);
+    auto const credential = createCredentialObject(kAccount, kAccount2, kCredentialType);
+    auto const credentialIndex = xrpl::keylet::credential(
+                                     getAccountIdWithString(kAccount),
+                                     getAccountIdWithString(kAccount2),
+                                     xrpl::Slice(kCredentialType.data(), kCredentialType.size())
+    )
+                                     .key;
+
+    ON_CALL(*backend_, doFetchLedgerObject(_, _, _))
+        .WillByDefault(Return(std::optional<Blob>{{1, 2, 3}}));
+    ON_CALL(
+        *backend_,
+        doFetchLedgerObject(xrpl::keylet::account(getAccountIdWithString(kAccount)).key, _, _)
+    )
+        .WillByDefault(Return(account1Root.getSerializer().peekData()));
+    ON_CALL(
+        *backend_,
+        doFetchLedgerObject(xrpl::keylet::account(getAccountIdWithString(kAccount2)).key, _, _)
+    )
+        .WillByDefault(Return(account2Root.getSerializer().peekData()));
+    ON_CALL(*backend_, doFetchLedgerObject(credentialIndex, _, _))
+        .WillByDefault(Return(credential.getSerializer().peekData()));
+
+    EXPECT_CALL(*backend_, doFetchLedgerObject).Times(3);
+
+    auto const upperCaseIndex = xrpl::strHex(credentialIndex);
+    auto lowerCaseIndex = upperCaseIndex;
+    std::ranges::transform(lowerCaseIndex, lowerCaseIndex.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+
+    auto const input = boost::json::parse(
+        fmt::format(
+            R"JSON({{
+                "source_account": "{}",
+                "destination_account": "{}",
+                "ledger_hash": "{}",
+                "credentials": ["{}", "{}"]
+            }})JSON",
+            kAccount,
+            kAccount2,
+            kLedgerHash,
+            upperCaseIndex,
+            lowerCaseIndex
         )
     );
 
