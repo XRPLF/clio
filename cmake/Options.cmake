@@ -25,6 +25,7 @@ set(coverage_format
 set(coverage_extra_args "" CACHE STRING "Additional arguments for gcovr")
 option(package "Create distribution packages" FALSE)
 option(lint "Run clang-tidy checks during compilation" FALSE)
+option(pch "Precompile the most widely included headers" TRUE)
 option(snapshot "Build snapshot tool" FALSE)
 option(
     time_trace

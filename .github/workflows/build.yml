@@ -82,6 +82,8 @@ jobs:
       download_ccache: ${{ !contains(github.event.pull_request.labels.*.name, 'No ccache') }}
       upload_ccache: true
       code_coverage: true
+      # One build without the PCH, which could hide a missing include.
+      pch: false
       upload_clio_server: false
       targets: all
       analyze_build_time: false

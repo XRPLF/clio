@@ -1,3 +1,4 @@
+# cspell:words xclang
 #[===================================================================[
    Compiler settings.
 
@@ -144,3 +145,31 @@ if(
 endif()
 
 target_enable_coverage(clio_options INTERFACE)
+
+# clang-tidy, which the lint option runs, may not read the compiler's PCH.
+if(pch AND NOT lint)
+    target_precompile_headers(
+        clio_options
+        INTERFACE
+            <algorithm>
+            <chrono>
+            <cmath>
+            <format>
+            <functional>
+            <memory>
+            <ostream>
+            <random>
+            <sstream>
+            <string>
+            <thread>
+            <unordered_map>
+            <vector>
+    )
+    # ccache cannot cache the compiles that use a PCH with a timestamp.
+    if(is_any_clang)
+        target_compile_options(
+            clio_options
+            INTERFACE "SHELL:-Xclang -fno-pch-timestamp"
+        )
+    endif()
+endif()
