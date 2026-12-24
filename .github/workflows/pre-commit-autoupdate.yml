@@ -5,7 +5,6 @@ on:
     # every first day of the month
     - cron: "0 0 1 * *"
   pull_request:
-    branches: [release/*, develop]
     paths:
       - ".pre-commit-config.yaml"
   workflow_dispatch:

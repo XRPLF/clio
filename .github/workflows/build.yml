@@ -4,7 +4,6 @@ on:
   push:
     branches: [release/*, develop]
   pull_request:
-    branches: [release/*, develop]
     paths:
       - .github/workflows/build.yml
 
@@ -15,6 +14,7 @@ on:
 
       - ".github/actions/**"
       - "!.github/actions/build-docker-image/**"
+      - ".github/scripts/build-analyzer/**"
 
       - CMakeLists.txt
       - conanfile.py
@@ -63,7 +63,8 @@ jobs:
       container: ${{ matrix.container }}
       compiler: ${{ matrix.compiler }}
       build_type: ${{ matrix.build_type }}
-      download_ccache: true
+      # "No ccache" builds every config clean, to compare build times.
+      download_ccache: ${{ !contains(github.event.pull_request.labels.*.name, 'No ccache') }}
       upload_ccache: true
       run_unit_tests: true
       run_integration_tests: false
@@ -78,7 +79,7 @@ jobs:
       container: '{ "image": "ghcr.io/xrplf/xrpld/nix-ubuntu:sha-d10aba2" }'
       compiler: gcc
       build_type: Debug
-      download_ccache: true
+      download_ccache: ${{ !contains(github.event.pull_request.labels.*.name, 'No ccache') }}
       upload_ccache: true
       code_coverage: true
       upload_clio_server: false
@@ -86,6 +87,24 @@ jobs:
       analyze_build_time: false
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  analyze_build_time:
+    name: Analyze Build Time
+    # Profile develop pushes, and PRs with the "Build analyzer" label.
+    if: ${{ github.ref == 'refs/heads/develop' || contains(github.event.pull_request.labels.*.name, 'Build analyzer') }}
+
+    uses: ./.github/workflows/reusable-build.yml
+    with:
+      runs_on: heavy
+      container: '{ "image": "ghcr.io/xrplf/xrpld/nix-ubuntu:sha-d10aba2" }'
+      compiler: clang
+      build_type: Release
+      download_ccache: false
+      upload_ccache: false
+      code_coverage: false
+      upload_clio_server: false
+      targets: all
+      analyze_build_time: true
 
   check_config:
     name: Check Config Description

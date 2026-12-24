@@ -16,6 +16,7 @@ on:
 
       - ".github/actions/**"
       - "!.github/actions/code-coverage/**"
+      - .github/scripts/build-analyzer/**
       - .github/scripts/prepare-release-artifacts.sh
 
 concurrency:

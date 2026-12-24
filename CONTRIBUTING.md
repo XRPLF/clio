@@ -98,6 +98,12 @@ CMake will automatically detect it and use it if it is available.
 When a pull request is open CI will perform checks on the new code.
 Title of the pull request and squashed commit should follow [conventional commits specification](https://www.conventionalcommits.org/en/v1.0.0/).
 
+Two labels help compare build times:
+
+- "Build analyzer": a clang Release build without ccache reports where the compile time goes, with ClangBuildAnalyzer.
+  Every push to `develop` does the same, so compare the report with the latest one from `develop`.
+- "No ccache": every configuration builds without ccache, so their build times can be compared.
+
 ### Fixing issues found during code review
 
 While your code is in review, it's possible that some changes will be requested by reviewer(s).
