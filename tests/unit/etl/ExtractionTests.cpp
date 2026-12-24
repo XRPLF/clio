@@ -334,9 +334,9 @@ TEST_F(ExtractionTests, MultipleSuccessors)
 
     auto res = maybeExtractSuccessors(data);
     ASSERT_TRUE(res.has_value());
-    EXPECT_EQ(res->size(), 10);  // NOLINT(bugprone-unchecked-optional-access)
+    EXPECT_EQ(res->size(), 10);
 
-    for (auto const& successor : res.value()) {  // NOLINT(bugprone-unchecked-optional-access)
+    for (auto const& successor : res.value()) {
         EXPECT_EQ(successor.firstBook, expected.firstBook);
         EXPECT_EQ(successor.bookBase, expected.bookBase);
     }
