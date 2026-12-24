@@ -5,6 +5,8 @@ add_executable(clio_tests)
 target_sources(
     clio_tests
     PRIVATE
+        # Slowest first: Ninja starts a target's compiles in source order.
+        web/ServerTests.cpp
         # Common
         app/CliArgsTests.cpp
         app/StopperTests.cpp
@@ -221,7 +223,6 @@ target_sources(
         web/ng/impl/WsConnectionTests.cpp
         web/ProxyIpResolverTests.cpp
         web/RPCServerHandlerTests.cpp
-        web/ServerTests.cpp
         web/SubscriptionContextTests.cpp
         # Config
         util/config/ArrayTests.cpp
