@@ -12,7 +12,6 @@
 #include <boost/signals2/connection.hpp>
 #include <xrpl/protocol/TxFormats.h>
 
-#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -26,7 +25,10 @@ class Monitor : public MonitorInterface {
     std::shared_ptr<BackendInterface> backend_;
     std::shared_ptr<NetworkValidatedLedgersInterface> validatedLedgers_;
 
-    std::atomic_uint32_t nextSequence_;
+    // Written only by doWork, which runs on the strand
+    uint32_t nextSequence_;
+    // A write conflict asks monitoring to resume no earlier than this; doWork applies it
+    util::Mutex<uint32_t> conflictResumeSequence_{0};
     std::optional<util::async::AnyOperation<void>> repeatedTask_;
     std::optional<boost::signals2::scoped_connection>
         subscription_;  // network validated ledgers subscription
