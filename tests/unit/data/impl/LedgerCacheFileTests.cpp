@@ -22,6 +22,10 @@
 
 using namespace data::impl;
 
+namespace {
+constexpr auto kNoMaxSequence = std::numeric_limits<uint32_t>::max();
+}  // namespace
+
 struct LedgerCacheFileTestBase : ::testing::Test {
     struct DataSizeParams {
         size_t mapEntries;
@@ -388,7 +392,7 @@ TEST_P(LedgerCacheFileTest, WriteAndReadData)
     EXPECT_TRUE(std::filesystem::exists(tmpFile.path));
     EXPECT_GT(std::filesystem::file_size(tmpFile.path), 0u);
 
-    auto readResult = cacheFile.read(0);
+    auto readResult = cacheFile.read(0, kNoMaxSequence);
     ASSERT_TRUE(readResult.has_value()) << "Failed to read: " << readResult.error();
 
     verifyDataEquals(testData, readResult.value());
@@ -424,7 +428,7 @@ TEST_P(LedgerCacheFileCorruptionTest, HandleCorruption)
 
     corruptFile(corruptionParams.type, dataView);
 
-    auto readResult = cacheFile.read(0);
+    auto readResult = cacheFile.read(0, kNoMaxSequence);
     EXPECT_FALSE(readResult.has_value()) << "Should have failed to read corrupted file";
 
     std::string const& error = readResult.error();
@@ -502,7 +506,7 @@ TEST_F(LedgerCacheFileEdgeCaseTest, NonExistingFile)
     EXPECT_FALSE(writeResult.has_value());
     EXPECT_THAT(writeResult.error(), ::testing::HasSubstr("Couldn't open file"));
 
-    auto readResult = invalidPathFile.read(0);
+    auto readResult = invalidPathFile.read(0, kNoMaxSequence);
     EXPECT_FALSE(readResult.has_value());
     EXPECT_THAT(readResult.error(), ::testing::HasSubstr("Couldn't open file"));
 }
@@ -518,7 +522,7 @@ TEST_F(LedgerCacheFileEdgeCaseTest, MaxSequenceNumber)
     auto const writeResult = cacheFile.write(dataView);
     ASSERT_TRUE(writeResult.has_value());
 
-    auto readResult = cacheFile.read(0);
+    auto readResult = cacheFile.read(0, kNoMaxSequence);
     ASSERT_TRUE(readResult.has_value());
 
     verifyDataEquals(testData, readResult.value());
@@ -534,7 +538,7 @@ TEST_F(LedgerCacheFileEdgeCaseTest, ZeroSizedBlobs)
     auto const writeResult = cacheFile.write(dataView);
     ASSERT_TRUE(writeResult.has_value());
 
-    auto readResult = cacheFile.read(0);
+    auto readResult = cacheFile.read(0, kNoMaxSequence);
     ASSERT_TRUE(readResult.has_value());
 
     verifyDataEquals(testData, readResult.value());
@@ -566,7 +570,7 @@ TEST_F(LedgerCacheFileEdgeCaseTest, SpecialKeyPatterns)
     auto const writeResult = cacheFile.write(dataView);
     ASSERT_TRUE(writeResult.has_value());
 
-    auto readResult = cacheFile.read(0);
+    auto readResult = cacheFile.read(0, kNoMaxSequence);
     ASSERT_TRUE(readResult.has_value());
 
     verifyDataEquals(testData, readResult.value());
@@ -582,7 +586,7 @@ TEST_F(LedgerCacheFileEdgeCaseTest, LargeBlobs)
     auto const writeResult = cacheFile.write(dataView);
     ASSERT_TRUE(writeResult.has_value());
 
-    auto readResult = cacheFile.read(0);
+    auto readResult = cacheFile.read(0, kNoMaxSequence);
     ASSERT_TRUE(readResult.has_value());
 
     verifyDataEquals(testData, readResult.value());
@@ -615,7 +619,7 @@ TEST_F(LedgerCacheFileEdgeCaseTest, SequenceNumber)
     auto const writeResult = cacheFile.write(dataView);
     ASSERT_TRUE(writeResult.has_value());
 
-    auto readResult = cacheFile.read(0);
+    auto readResult = cacheFile.read(0, kNoMaxSequence);
     ASSERT_TRUE(readResult.has_value());
 
     verifyDataEquals(testData, readResult.value());
@@ -631,7 +635,7 @@ TEST_F(LedgerCacheFileEdgeCaseTest, OnlyMapEntries)
     auto const writeResult = cacheFile.write(dataView);
     ASSERT_TRUE(writeResult.has_value());
 
-    auto readResult = cacheFile.read(0);
+    auto readResult = cacheFile.read(0, kNoMaxSequence);
     ASSERT_TRUE(readResult.has_value());
 
     verifyDataEquals(testData, readResult.value());
@@ -647,7 +651,7 @@ TEST_F(LedgerCacheFileEdgeCaseTest, OnlyDeletedEntries)
     auto const writeResult = cacheFile.write(dataView);
     ASSERT_TRUE(writeResult.has_value());
 
-    auto readResult = cacheFile.read(0);
+    auto readResult = cacheFile.read(0, kNoMaxSequence);
     ASSERT_TRUE(readResult.has_value());
 
     verifyDataEquals(testData, readResult.value());
@@ -731,7 +735,7 @@ TEST_P(LedgerCacheFileMinSequenceValidationTest, ValidateMinSequence)
     auto const writeResult = cacheFile.write(dataView);
     ASSERT_TRUE(writeResult.has_value());
 
-    auto readResult = cacheFile.read(minLatestSeq);
+    auto readResult = cacheFile.read(minLatestSeq, kNoMaxSequence);
 
     if (shouldSucceed) {
         ASSERT_TRUE(readResult.has_value())
@@ -741,4 +745,17 @@ TEST_P(LedgerCacheFileMinSequenceValidationTest, ValidateMinSequence)
         EXPECT_FALSE(readResult.has_value()) << "Expected read to fail but it succeeded";
         EXPECT_THAT(readResult.error(), ::testing::HasSubstr("too low"));
     }
+}
+
+TEST_F(LedgerCacheFileTestBase, RejectsFileNewerThanMaxSequence)
+{
+    LedgerCacheFile cacheFile(tmpFile.path);
+    auto const testData = createTestData(3, 2, 100);
+    ASSERT_TRUE(cacheFile.write(toDataView(testData)).has_value());
+
+    EXPECT_TRUE(cacheFile.read(0, testData.latestSeq).has_value());
+
+    auto const readResult = cacheFile.read(0, testData.latestSeq - 1);
+    ASSERT_FALSE(readResult.has_value());
+    EXPECT_THAT(readResult.error(), ::testing::HasSubstr("too high"));
 }

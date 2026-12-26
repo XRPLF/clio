@@ -86,7 +86,7 @@ public:
             return;
         }
 
-        if (loadCacheFromFile()) {
+        if (loadCacheFromFile(seq)) {
             // Cache file may contain outdated data, so fetch whatever left up to seq from DB
             updateCacheToSeq(seq);
             cache_.get().setFull();
@@ -157,7 +157,7 @@ public:
 
 private:
     bool
-    loadCacheFromFile()
+    loadCacheFromFile(uint32_t const seq)
     {
         if (not settings_.cacheFileSettings.has_value()) {
             return false;
@@ -173,7 +173,9 @@ private:
                 .value_or(0);
 
         auto const [success, durationMs] = util::timed([&] {
-            return cache_.get().loadFromFile(settings_.cacheFileSettings->path, minLatestSequence);
+            return cache_.get().loadFromFile(
+                settings_.cacheFileSettings->path, minLatestSequence, seq
+            );
         });
 
         if (not success.has_value()) {

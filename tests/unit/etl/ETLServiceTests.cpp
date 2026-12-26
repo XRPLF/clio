@@ -527,6 +527,50 @@ TEST_F(ETLServiceTests, AttemptTakeoverWriter)
     EXPECT_TRUE(systemState_->isWriterDecidingFallback);  // fallback mode activated
 }
 
+TEST_F(ETLServiceTests, AttemptTakeoverWriterWithDisabledCache)
+{
+    auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
+    EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
+        return std::move(mockMonitor);
+    });
+
+    // A disabled cache ignores updates, so its sequence never matches the DB
+    backend_->cache().setDisabled();
+    EXPECT_CALL(*backend_, hardFetchLedgerRange)
+        .WillRepeatedly(testing::Return(data::LedgerRange{.minSequence = 1, .maxSequence = kSeq}));
+    EXPECT_CALL(*ledgers_, getMostRecent()).WillOnce(testing::Return(kSeq));
+
+    service_.run();
+    writeCommandConnection_.disconnect();
+
+    EXPECT_CALL(*taskManagerProvider_, make(testing::_, testing::_, kSeq + 1, testing::_))
+        .WillOnce(testing::Return(std::make_unique<testing::NiceMock<MockTaskManager>>()));
+
+    systemState_->writeCommandSignal(etl::SystemState::WriteCommand::StartWriting);
+    EXPECT_TRUE(systemState_->isWriting);
+}
+
+TEST_F(ETLServiceTests, AttemptTakeoverWriterRefusedWhenCacheIsOutdated)
+{
+    auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();
+    EXPECT_CALL(*monitorProvider_, make).WillOnce([&mockMonitor](auto, auto, auto, auto, auto) {
+        return std::move(mockMonitor);
+    });
+
+    backend_->cache().update({}, kSeq - 1, false);
+    EXPECT_CALL(*backend_, hardFetchLedgerRange)
+        .WillRepeatedly(testing::Return(data::LedgerRange{.minSequence = 1, .maxSequence = kSeq}));
+    EXPECT_CALL(*ledgers_, getMostRecent()).WillOnce(testing::Return(kSeq));
+
+    service_.run();
+    writeCommandConnection_.disconnect();
+
+    EXPECT_CALL(*taskManagerProvider_, make).Times(0);
+
+    systemState_->writeCommandSignal(etl::SystemState::WriteCommand::StartWriting);
+    EXPECT_FALSE(systemState_->isWriting);
+}
+
 TEST_F(ETLServiceTests, GiveUpWriterAfterWriteConflict)
 {
     auto mockMonitor = std::make_unique<testing::NiceMock<MockMonitor>>();

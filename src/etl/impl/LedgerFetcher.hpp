@@ -81,7 +81,9 @@ public:
                              << (isCacheFull ? "full" : "not full");
         }
 
-        auto response = loadBalancer_->fetchLedger(sequence, true, !isCacheFull || isLedgerCached);
+        // A cache disabled after it was loaded still reports full, but can't provide neighbors
+        auto const needNeighbors = !isCacheFull || isLedgerCached || backend_->cache().isDisabled();
+        auto response = loadBalancer_->fetchLedger(sequence, true, needNeighbors);
         if (response)
             LOG(log_.trace()) << "GetLedger reply = " << response->DebugString();
 

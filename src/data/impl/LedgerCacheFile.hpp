@@ -45,7 +45,7 @@ public:
     write(DataView dataView);
 
     std::expected<Data, std::string>
-    read(uint32_t minLatestSequence);
+    read(uint32_t minLatestSequence, uint32_t maxLatestSequence);
 };
 
 }  // namespace data::impl

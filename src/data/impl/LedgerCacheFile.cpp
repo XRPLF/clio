@@ -115,7 +115,7 @@ LedgerCacheFile::write(DataView dataView)
 }
 
 std::expected<LedgerCacheFile::Data, std::string>
-LedgerCacheFile::read(uint32_t minLatestSequence)
+LedgerCacheFile::read(uint32_t minLatestSequence, uint32_t maxLatestSequence)
 {
     try {
         auto file = InputFile{path_};
@@ -137,6 +137,11 @@ LedgerCacheFile::read(uint32_t minLatestSequence)
         if (header.latestSeq < minLatestSequence) {
             return std::unexpected{
                 fmt::format("Latest sequence ({}) in the cache file is too low.", header.latestSeq)
+            };
+        }
+        if (header.latestSeq > maxLatestSequence) {
+            return std::unexpected{
+                fmt::format("Latest sequence ({}) in the cache file is too high.", header.latestSeq)
             };
         }
         result.latestSeq = header.latestSeq;
