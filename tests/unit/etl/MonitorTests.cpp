@@ -10,11 +10,13 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <functional>
 #include <optional>
 #include <semaphore>
+#include <vector>
 
 using namespace etl::impl;
 using namespace data;
@@ -139,6 +141,45 @@ TEST_F(MonitorTests, ResumesMonitoringFromNextSequenceAfterWriteConflict)
     monitor_.run(std::chrono::nanoseconds{100});
     monitor_.notifyWriteConflict(kConflictSeq);
     unblock.acquire();
+}
+
+TEST_F(MonitorTests, DoesNotRepeatSequencesAfterWriteConflict)
+{
+    constexpr uint32_t kLastSeq = kStartSeq + 3;
+    std::atomic_uint32_t maxSeqInDb = kLastSeq;
+    std::binary_semaphore unblock(0);
+    std::function<void(uint32_t)> pusher;
+    std::vector<uint32_t> notified;
+
+    EXPECT_CALL(*ledgers_, subscribe(testing::_)).WillOnce([&](auto&& subscriber) {
+        pusher = subscriber;
+        return boost::signals2::scoped_connection();
+    });
+    EXPECT_CALL(*backend_, hardFetchLedgerRange(testing::_)).WillRepeatedly([&] {
+        return LedgerRange(kStartSeq, maxSeqInDb);
+    });
+    EXPECT_CALL(actionMock_, Call).WillRepeatedly([&](uint32_t seq) {
+        notified.push_back(seq);
+        if (seq == maxSeqInDb)
+            unblock.release();
+    });
+
+    auto const subscription = monitor_.subscribeToNewSequence(actionMock_.AsStdFunction());
+    monitor_.run(std::chrono::seconds{10});
+    pusher(kLastSeq);
+    unblock.acquire();
+
+    // The loader was blocked on an old ledger while the monitor went on
+    monitor_.notifyWriteConflict(kStartSeq);
+    ++maxSeqInDb;
+    pusher(maxSeqInDb);
+    unblock.acquire();
+    monitor_.stop();
+
+    EXPECT_THAT(
+        notified,
+        testing::ElementsAre(kStartSeq, kStartSeq + 1, kStartSeq + 2, kLastSeq, kLastSeq + 1)
+    );
 }
 
 TEST_F(MonitorTests, DbStalledChannelTriggeredWhenTimeoutExceeded)

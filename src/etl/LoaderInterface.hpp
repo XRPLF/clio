@@ -15,6 +15,7 @@ namespace etl {
 enum class LoaderError {
     AmendmentBlocked,  ///< Error indicating that an operation is blocked by an amendment
     WriteConflict,     ///< Error indicating that a write operation resulted in a conflict
+    LoadFailed,        ///< Error indicating that loading failed for any other reason
 };
 
 /**

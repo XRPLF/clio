@@ -17,6 +17,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -42,6 +44,29 @@ Loader::Loader(
 std::expected<void, LoaderError>
 Loader::load(model::LedgerData const& data)
 {
+    auto const giveUpWriting = [this] {
+        state_->writeCommandSignal(SystemState::WriteCommand::StopWriting);
+        state_->isWriterDecidingFallback = true;
+    };
+
+    // Another node wrote to the database. This triggers the fallback mechanism and stops this node
+    // from writing
+    auto const onWriteConflict = [&] {
+        giveUpWriting();
+        LOG(log_.warn()) << "Another node wrote a ledger into the DB - we have a write conflict";
+        return std::unexpected(LoaderError::WriteConflict);
+    };
+
+    // The range in memory only covers ledgers that are already in the cache, so Monitor can safely
+    // continue after data.seq
+    auto const isAlreadyWritten = [&] {
+        auto const range = backend_->fetchLedgerRange();
+        return range.has_value() and range->maxSequence >= data.seq;
+    };
+
+    if (state_->isWriting and isAlreadyWritten())
+        return onWriteConflict();
+
     try {
         // Perform cache updates and all writes from extensions
         // TODO: maybe this readonly logic should be removed?
@@ -56,21 +81,25 @@ Loader::load(model::LedgerData const& data)
             LOG(log_.info()) << "Finished writes to DB for " << data.seq << ": "
                              << (success ? "YES" : "NO") << "; took " << duration << "ms";
 
-            if (not success) {
-                // Write conflict detected - another node wrote to the database
-                // This triggers the fallback mechanism and stops this node from writing
-                state_->writeCommandSignal(SystemState::WriteCommand::StopWriting);
-                state_->isWriterDecidingFallback = true;
-                LOG(
-                    log_.warn()
-                ) << "Another node wrote a ledger into the DB - we have a write conflict";
-                return std::unexpected(LoaderError::WriteConflict);
-            }
+            if (not success)
+                return onWriteConflict();
         }
     } catch (std::runtime_error const& e) {
         LOG(log_.fatal()) << "Failed to load " << data.seq << ": " << e.what();
         amendmentBlockHandler_->notifyAmendmentBlocked();
         return std::unexpected(LoaderError::AmendmentBlocked);
+    } catch (std::exception const& e) {
+        LOG(log_.error()) << "Failed to load " << data.seq << ": " << e.what();
+
+        if (state_->isWriting) {
+            // Another node may have taken over while this one was blocked in dispatch
+            if (isAlreadyWritten())
+                return onWriteConflict();
+
+            // The loader stops after an error, so this node can't stay the writer
+            giveUpWriting();
+        }
+        return std::unexpected(LoaderError::LoadFailed);
     }
 
     return {};
