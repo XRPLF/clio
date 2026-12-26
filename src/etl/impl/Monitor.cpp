@@ -59,8 +59,13 @@ void
 Monitor::notifyWriteConflict(uint32_t seq)
 {
     LOG(log_.warn()) << "Loader notified Monitor about write conflict at " << seq;
-    nextSequence_ =
-        seq + 1;  //  we already loaded the cache for seq just before we detected conflict
+
+    // We already loaded the cache for seq just before we detected conflict. Never go back: Monitor
+    // may have already notified about later ledgers while the loader was blocked.
+    auto next = nextSequence_.load();
+    while (next < seq + 1 and not nextSequence_.compare_exchange_weak(next, seq + 1)) {
+    }
+
     LOG(log_.warn()) << "Resume monitoring from " << nextSequence_;
 }
 

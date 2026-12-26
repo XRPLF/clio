@@ -261,3 +261,32 @@ TEST_F(TaskManagerTests, AmendmentBlockedHandling)
     for (std::size_t i = 0; i < loaded.size(); ++i)
         EXPECT_EQ(loaded[i], kSeq + i);
 }
+
+TEST_F(TaskManagerTests, LoadFailedHandling)
+{
+    std::atomic_uint32_t seq = kSeq;
+    std::atomic_size_t numLoads = 0;
+    std::binary_semaphore done{0};
+
+    EXPECT_CALL(*mockSchedulerPtr_, next()).WillRepeatedly([&] {
+        return Task{.priority = Task::Priority::Higher, .seq = seq++};
+    });
+    EXPECT_CALL(*mockExtractorPtr_, extractLedgerWithDiff(testing::_))
+        .WillRepeatedly([](uint32_t seq) -> std::optional<LedgerData> {
+            return createTestData(seq);
+        });
+    EXPECT_CALL(*mockLoaderPtr_, load(testing::_))
+        .WillRepeatedly([&](LedgerData const&) -> std::expected<void, etl::LoaderError> {
+            ++numLoads;
+            done.release();
+            return std::unexpected(etl::LoaderError::LoadFailed);
+        });
+    EXPECT_CALL(*mockMonitorPtr_, notifySequenceLoaded(testing::_)).Times(0);
+    EXPECT_CALL(*mockMonitorPtr_, notifyWriteConflict(testing::_)).Times(0);
+
+    taskManager_.run(1uz);
+    done.acquire();
+    taskManager_.stop();
+
+    EXPECT_EQ(numLoads, 1uz);
+}

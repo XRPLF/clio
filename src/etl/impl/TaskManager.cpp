@@ -122,6 +122,10 @@ TaskManager::spawnLoader(TaskQueue& queue)
                         case LoaderError::AmendmentBlocked:
                             LOG(log_.warn()) << "Immediately stopping loader on amendment block";
                             return true;
+                        case LoaderError::LoadFailed:
+                            LOG(log_.error())
+                                << "Immediately stopping loader on failure to load " << data->seq;
+                            return true;
                     }
 
                     std::unreachable();

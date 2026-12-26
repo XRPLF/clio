@@ -246,3 +246,69 @@ TEST_F(LoadingTests, LoadWhenNotWritingDoesNotCheckConflict)
     auto const result = loader_.load(data);
     EXPECT_TRUE(result.has_value());
 }
+
+TEST_F(LoadingTests, LoadOfAlreadyWrittenLedgerIsWriteConflict)
+{
+    state_->isWriting = true;
+    auto const data = createTestData();
+    backend_->setRange(kSeq - 1, kSeq);  // another node wrote this ledger
+
+    testing::StrictMock<testing::MockFunction<void(etl::SystemState::WriteCommand)>>
+        mockSignalCallback;
+    auto const connection = state_->writeCommandSignal.connect(mockSignalCallback.AsStdFunction());
+
+    EXPECT_CALL(*mockRegistryPtr_, dispatch).Times(0);
+    EXPECT_CALL(*backend_, doFinishWrites()).Times(0);
+    EXPECT_CALL(mockSignalCallback, Call(etl::SystemState::WriteCommand::StopWriting));
+
+    auto const result = loader_.load(data);
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error(), etl::LoaderError::WriteConflict);
+    EXPECT_TRUE(state_->isWriterDecidingFallback);
+}
+
+TEST_F(LoadingTests, LoadFailureAfterAnotherNodeTookOverIsWriteConflict)
+{
+    state_->isWriting = true;
+    auto const data = createTestData();
+    backend_->setRange(kSeq - 1, kSeq - 1);
+
+    testing::StrictMock<testing::MockFunction<void(etl::SystemState::WriteCommand)>>
+        mockSignalCallback;
+    auto const connection = state_->writeCommandSignal.connect(mockSignalCallback.AsStdFunction());
+
+    EXPECT_CALL(*mockRegistryPtr_, dispatch(data)).WillOnce([this](auto const&) {
+        backend_->updateRange(kSeq + 5);  // Monitor saw ledgers written by another node
+        throw std::logic_error("some error");
+    });
+    EXPECT_CALL(*backend_, doFinishWrites()).Times(0);
+    EXPECT_CALL(mockSignalCallback, Call(etl::SystemState::WriteCommand::StopWriting));
+
+    auto const result = loader_.load(data);
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error(), etl::LoaderError::WriteConflict);
+    EXPECT_TRUE(state_->isWriterDecidingFallback);
+}
+
+TEST_F(LoadingTests, LoadFailureStopsWriting)
+{
+    state_->isWriting = true;
+    auto const data = createTestData();
+    backend_->setRange(kSeq - 1, kSeq - 1);
+
+    testing::StrictMock<testing::MockFunction<void(etl::SystemState::WriteCommand)>>
+        mockSignalCallback;
+    auto const connection = state_->writeCommandSignal.connect(mockSignalCallback.AsStdFunction());
+
+    EXPECT_CALL(*mockRegistryPtr_, dispatch(data)).WillOnce([](auto const&) {
+        throw std::logic_error("some error");
+    });
+    EXPECT_CALL(*mockAmendmentBlockHandlerPtr_, notifyAmendmentBlocked()).Times(0);
+    EXPECT_CALL(*backend_, doFinishWrites()).Times(0);
+    EXPECT_CALL(mockSignalCallback, Call(etl::SystemState::WriteCommand::StopWriting));
+
+    auto const result = loader_.load(data);
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error(), etl::LoaderError::LoadFailed);
+    EXPECT_TRUE(state_->isWriterDecidingFallback);
+}
