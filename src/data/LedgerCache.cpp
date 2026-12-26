@@ -257,10 +257,14 @@ LedgerCache::saveToFile(std::string const& path) const
 }
 
 std::expected<void, std::string>
-LedgerCache::loadFromFile(std::string const& path, uint32_t minLatestSequence)
+LedgerCache::loadFromFile(
+    std::string const& path,
+    uint32_t minLatestSequence,
+    uint32_t maxLatestSequence
+)
 {
     impl::LedgerCacheFile file{path};
-    auto data = file.read(minLatestSequence);
+    auto data = file.read(minLatestSequence, maxLatestSequence);
     if (not data.has_value()) {
         return std::unexpected(std::move(data).error());
     }

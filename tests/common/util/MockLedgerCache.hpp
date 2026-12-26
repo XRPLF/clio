@@ -82,7 +82,7 @@ struct MockLedgerCache : data::LedgerCacheInterface {
     MOCK_METHOD(
         LoadFromFileReturnType,
         loadFromFile,
-        (std::string const& path, uint32_t minLatestSequence),
+        (std::string const& path, uint32_t minLatestSequence, uint32_t maxLatestSequence),
         (override)
     );
 

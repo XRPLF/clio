@@ -47,6 +47,7 @@ target_sources(
         etl/ExtractionTests.cpp
         etl/ForwardingSourceTests.cpp
         etl/GrpcSourceTests.cpp
+        etl/LedgerFetcherTests.cpp
         etl/LedgerPublisherTests.cpp
         etl/LoadBalancerTests.cpp
         etl/LoadingTests.cpp

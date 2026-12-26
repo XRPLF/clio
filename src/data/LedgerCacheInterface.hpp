@@ -170,10 +170,15 @@ public:
      *
      * @param path The file path to load data from
      * @param minLatestSequence The minimum allowed value of the latestLedgerSequence in cache file
+     * @param maxLatestSequence The maximum allowed value of the latestLedgerSequence in cache file
      * @return An error as a string if any
      */
     [[nodiscard]] virtual std::expected<void, std::string>
-    loadFromFile(std::string const& path, uint32_t minLatestSequence) = 0;
+    loadFromFile(
+        std::string const& path,
+        uint32_t minLatestSequence,
+        uint32_t maxLatestSequence
+    ) = 0;
 
     /**
      * @brief Mark the cache as currently loading from the backend.

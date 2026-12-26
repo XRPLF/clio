@@ -489,7 +489,7 @@ TEST_F(CacheLoaderFromFileTest, Success)
     constexpr uint32_t kLoadedSeq = 12345;
 
     EXPECT_CALL(cache, isFull).WillOnce(Return(false));
-    EXPECT_CALL(cache, loadFromFile(filePath, kSeq - maxSequenceLag))
+    EXPECT_CALL(cache, loadFromFile(filePath, kSeq - maxSequenceLag, kSeq))
         .WillOnce(Return(std::expected<void, std::string>{}));
     EXPECT_CALL(cache, latestLedgerSequence).WillOnce(Return(kLoadedSeq));
     EXPECT_CALL(cache, setFull);
@@ -507,7 +507,7 @@ TEST_F(CacheLoaderFromFileTest, FailureBackToNormalLoad)
     auto const loops = diffs.size() + 1;
     auto const keysSize = 14;
 
-    EXPECT_CALL(cache, loadFromFile(filePath, kSeq - maxSequenceLag))
+    EXPECT_CALL(cache, loadFromFile(filePath, kSeq - maxSequenceLag, kSeq))
         .WillOnce(Return(std::expected<void, std::string>(std::unexpected("File not found"))));
 
     EXPECT_CALL(cacheLoadingStateRef, waitForLoadingAllowed()).Times(1);
@@ -551,7 +551,7 @@ TEST_F(CacheLoaderFromFileTest, MaxSequenceLagCalculation)
     constexpr uint32_t kLoadedSeq = 12345;
 
     EXPECT_CALL(cache, isFull).WillOnce(Return(false));
-    EXPECT_CALL(cache, loadFromFile(filePath, kSeq - maxSequenceLag))
+    EXPECT_CALL(cache, loadFromFile(filePath, kSeq - maxSequenceLag, kSeq))
         .WillOnce(Return(std::expected<void, std::string>{}));
     EXPECT_CALL(cache, latestLedgerSequence).WillOnce(Return(kLoadedSeq));
     EXPECT_CALL(cache, setFull).Times(1);
@@ -565,7 +565,7 @@ TEST_F(CacheLoaderFromFileTest, FileSequenceBehindBackendFetchesMissingLedgersFr
     auto const diffs = diffProvider.getLatestDiff();
 
     EXPECT_CALL(cache, isFull).WillOnce(Return(false));
-    EXPECT_CALL(cache, loadFromFile(filePath, kSeq - maxSequenceLag))
+    EXPECT_CALL(cache, loadFromFile(filePath, kSeq - maxSequenceLag, kSeq))
         .WillOnce(Return(std::expected<void, std::string>{}));
 
     // latestLedgerSequence is called twice per loop iteration (condition + seqToLoad + 1)
@@ -592,7 +592,7 @@ TEST_F(CacheLoaderFromFileTest, MaxSequenceLagClampedToMinOfLedgerRange)
     backend_->setRange(minSeq, currentSeq, true);
 
     EXPECT_CALL(cache, isFull).WillOnce(Return(false));
-    EXPECT_CALL(cache, loadFromFile(filePath, minSeq))
+    EXPECT_CALL(cache, loadFromFile(filePath, minSeq, currentSeq))
         .WillOnce(Return(std::expected<void, std::string>{}));
     EXPECT_CALL(cache, latestLedgerSequence).WillOnce(Return(minSeq + 1));
     EXPECT_CALL(cache, setFull).Times(1);
