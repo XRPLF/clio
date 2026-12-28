@@ -311,10 +311,6 @@ TEST_F(RPCAccountInfoHandlerTest, SignerListsInvalid)
     auto const signersKey = xrpl::keylet::signerList(account).key;
     ON_CALL(*backend_, doFetchLedgerObject(signersKey, 30, _))
         .WillByDefault(Return(createLegacyFeeSettingBlob(1, 2, 3, 4, 0)));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(false));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(false));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(false));
     EXPECT_CALL(*backend_, doFetchLedgerObject).Times(2);
@@ -389,7 +385,12 @@ TEST_F(RPCAccountInfoHandlerTest, SignerListsTrueV2)
                 "noFreeze": false,
                 "passwordSpent": false,
                 "requireAuthorization": false,
-                "requireDestinationTag": false
+                "requireDestinationTag": false,
+                "disallowIncomingCheck": false,
+                "disallowIncomingNFTokenOffer": false,
+                "disallowIncomingPayChan": false,
+                "disallowIncomingTrustline": false,
+                "allowTrustLineClawback": false
             }},
             "ledger_hash": "{}",
             "ledger_index": 30,
@@ -415,10 +416,6 @@ TEST_F(RPCAccountInfoHandlerTest, SignerListsTrueV2)
         .WillByDefault(
             Return(createSignerLists({{kAccount1, 1}, {kAccount2, 1}}).getSerializer().peekData())
         );
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(false));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(false));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(false));
     EXPECT_CALL(*backend_, doFetchLedgerObject).Times(2);
@@ -466,7 +463,12 @@ TEST_F(RPCAccountInfoHandlerTest, PseudoAccountReportsType)
                 "noFreeze": false,
                 "passwordSpent": false,
                 "requireAuthorization": false,
-                "requireDestinationTag": false
+                "requireDestinationTag": false,
+                "disallowIncomingCheck": false,
+                "disallowIncomingNFTokenOffer": false,
+                "disallowIncomingPayChan": false,
+                "disallowIncomingTrustline": false,
+                "allowTrustLineClawback": false
             }},
             "pseudo_account": {{
                 "type": "AMM"
@@ -490,10 +492,6 @@ TEST_F(RPCAccountInfoHandlerTest, PseudoAccountReportsType)
         createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2, 0, xrpl::uint256{kIndex1});
     ON_CALL(*backend_, doFetchLedgerObject(accountKk, 30, _))
         .WillByDefault(Return(accountRoot.getSerializer().peekData()));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(false));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(false));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(false));
     EXPECT_CALL(*backend_, doFetchLedgerObject).Times(1);
@@ -565,7 +563,12 @@ TEST_F(RPCAccountInfoHandlerTest, SignerListsTrueV1)
                 "noFreeze": false,
                 "passwordSpent": false,
                 "requireAuthorization": false,
-                "requireDestinationTag": false
+                "requireDestinationTag": false,
+                "disallowIncomingCheck": false,
+                "disallowIncomingNFTokenOffer": false,
+                "disallowIncomingPayChan": false,
+                "disallowIncomingTrustline": false,
+                "allowTrustLineClawback": false
             }},
             "ledger_hash": "{}",
             "ledger_index": 30,
@@ -591,10 +594,6 @@ TEST_F(RPCAccountInfoHandlerTest, SignerListsTrueV1)
         .WillByDefault(
             Return(createSignerLists({{kAccount1, 1}, {kAccount2, 1}}).getSerializer().peekData())
         );
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(false));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(false));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(false));
     EXPECT_CALL(*backend_, doFetchLedgerObject).Times(2);
@@ -641,7 +640,12 @@ TEST_F(RPCAccountInfoHandlerTest, Flags)
                 "noFreeze": true,
                 "passwordSpent": true,
                 "requireAuthorization": true,
-                "requireDestinationTag": true
+                "requireDestinationTag": true,
+                "disallowIncomingCheck": false,
+                "disallowIncomingNFTokenOffer": false,
+                "disallowIncomingPayChan": false,
+                "disallowIncomingTrustline": false,
+                "allowTrustLineClawback": false
             }},
             "ledger_hash": "{}",
             "ledger_index": 30,
@@ -670,10 +674,6 @@ TEST_F(RPCAccountInfoHandlerTest, Flags)
     );
     ON_CALL(*backend_, doFetchLedgerObject(accountKk, 30, _))
         .WillByDefault(Return(accountRoot.getSerializer().peekData()));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(false));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(false));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(false));
     EXPECT_CALL(*backend_, doFetchLedgerObject);
@@ -704,10 +704,6 @@ TEST_F(RPCAccountInfoHandlerTest, IdentAndSignerListsFalse)
     auto const accountRoot = createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2);
     ON_CALL(*backend_, doFetchLedgerObject(accountKk, 30, _))
         .WillByDefault(Return(accountRoot.getSerializer().peekData()));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(false));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(false));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(false));
     EXPECT_CALL(*backend_, doFetchLedgerObject);
@@ -738,10 +734,6 @@ TEST_F(RPCAccountInfoHandlerTest, EmptySignerLists)
     auto const accountRoot = createAccountRootObject(kAccount, 0, 2, 200, 2, kIndex1, 2);
     ON_CALL(*backend_, doFetchLedgerObject(accountKk, 30, _))
         .WillByDefault(Return(accountRoot.getSerializer().peekData()));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(false));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(false));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(false));
 
@@ -806,7 +798,8 @@ TEST_F(RPCAccountInfoHandlerTest, DisallowIncoming)
                 "disallowIncomingCheck": true,
                 "disallowIncomingNFTokenOffer": true,
                 "disallowIncomingPayChan": true,
-                "disallowIncomingTrustline": true
+                "disallowIncomingTrustline": true,
+                "allowTrustLineClawback": false
             }},
             "ledger_hash": "{}",
             "ledger_index": 30,
@@ -837,10 +830,6 @@ TEST_F(RPCAccountInfoHandlerTest, DisallowIncoming)
     );
     ON_CALL(*backend_, doFetchLedgerObject(accountKk, 30, _))
         .WillByDefault(Return(accountRoot.getSerializer().peekData()));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(true));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(false));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(false));
     EXPECT_CALL(*backend_, doFetchLedgerObject);
@@ -888,7 +877,11 @@ TEST_F(RPCAccountInfoHandlerTest, AmendmentsEnabled)
                 "requireAuthorization": true,
                 "requireDestinationTag": true,
                 "allowTrustLineClawback": true,
-                "allowTrustLineLocking": true
+                "allowTrustLineLocking": true,
+                "disallowIncomingCheck": false,
+                "disallowIncomingNFTokenOffer": false,
+                "disallowIncomingPayChan": false,
+                "disallowIncomingTrustline": false
             }},
             "ledger_hash": "{}",
             "ledger_index": 30,
@@ -919,10 +912,6 @@ TEST_F(RPCAccountInfoHandlerTest, AmendmentsEnabled)
     );
     ON_CALL(*backend_, doFetchLedgerObject(accountKk, 30, _))
         .WillByDefault(Return(accountRoot.getSerializer().peekData()));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(false));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(true));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(true));
     EXPECT_CALL(*backend_, doFetchLedgerObject);
@@ -982,10 +971,6 @@ TEST_F(RPCAccountInfoHandlerTest, UrlGravatarUsesHttps)
     accountRoot.setFieldH128(xrpl::sfEmailHash, xrpl::UInt128{"241A166EF1A5D4AF36DDE9D1828093FB"});
     ON_CALL(*backend_, doFetchLedgerObject(accountKk, 30, _))
         .WillByDefault(Return(accountRoot.getSerializer().peekData()));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::DisallowIncoming, _))
-        .WillOnce(Return(false));
-    EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::Clawback, _))
-        .WillOnce(Return(false));
     EXPECT_CALL(*mockAmendmentCenterPtr_, isEnabled(_, Amendments::TokenEscrow, _))
         .WillOnce(Return(false));
     EXPECT_CALL(*backend_, doFetchLedgerObject);
