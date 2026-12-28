@@ -71,20 +71,13 @@ AccountInfoHandler::process(AccountInfoHandler::Input const& input, Context cons
     if (!accountKeylet.check(sle))
         return Error{Status{XrpldError::RpcDbDeserialization}};
 
-    auto const isEnabled = [this, &ctx, seq = lgrInfo.seq](auto key) {
-        return amendmentCenter_->isEnabled(ctx.yield, key, seq);
-    };
-
-    auto const isDisallowIncomingEnabled = isEnabled(Amendments::DisallowIncoming);
-    auto const isClawbackEnabled = isEnabled(Amendments::Clawback);
-    auto const isTokenEscrowEnabled = isEnabled(Amendments::TokenEscrow);
+    auto const isTokenEscrowEnabled =
+        amendmentCenter_->isEnabled(ctx.yield, Amendments::TokenEscrow, lgrInfo.seq);
 
     Output out{
         .ledgerIndex = lgrInfo.seq,
         .ledgerHash = xrpl::strHex(lgrInfo.hash),
         .accountData = sle,
-        .isDisallowIncomingEnabled = isDisallowIncomingEnabled,
-        .isClawbackEnabled = isClawbackEnabled,
         .isTokenEscrowEnabled = isTokenEscrowEnabled,
         .apiVersion = ctx.apiVersion,
         .signerLists = std::nullopt,
@@ -132,9 +125,14 @@ tag_invoke(
     };
 
     std::vector<std::pair<std::string_view, xrpl::LedgerSpecificFlags>> lsFlags{{
+        {"allowTrustLineClawback", xrpl::lsfAllowTrustLineClawback},
         {"defaultRipple", xrpl::lsfDefaultRipple},
         {"depositAuth", xrpl::lsfDepositAuth},
         {"disableMasterKey", xrpl::lsfDisableMaster},
+        {"disallowIncomingCheck", xrpl::lsfDisallowIncomingCheck},
+        {"disallowIncomingNFTokenOffer", xrpl::lsfDisallowIncomingNFTokenOffer},
+        {"disallowIncomingPayChan", xrpl::lsfDisallowIncomingPayChan},
+        {"disallowIncomingTrustline", xrpl::lsfDisallowIncomingTrustline},
         {"disallowIncomingXRP", xrpl::lsfDisallowXRP},
         {"globalFreeze", xrpl::lsfGlobalFreeze},
         {"noFreeze", xrpl::lsfNoFreeze},
@@ -142,20 +140,6 @@ tag_invoke(
         {"requireAuthorization", xrpl::lsfRequireAuth},
         {"requireDestinationTag", xrpl::lsfRequireDestTag},
     }};
-
-    if (output.isDisallowIncomingEnabled) {
-        std::vector<std::pair<std::string_view, xrpl::LedgerSpecificFlags>> const
-            disallowIncomingFlags = {
-                {"disallowIncomingNFTokenOffer", xrpl::lsfDisallowIncomingNFTokenOffer},
-                {"disallowIncomingCheck", xrpl::lsfDisallowIncomingCheck},
-                {"disallowIncomingPayChan", xrpl::lsfDisallowIncomingPayChan},
-                {"disallowIncomingTrustline", xrpl::lsfDisallowIncomingTrustline},
-        };
-        lsFlags.insert(lsFlags.end(), disallowIncomingFlags.begin(), disallowIncomingFlags.end());
-    }
-
-    if (output.isClawbackEnabled)
-        lsFlags.emplace_back("allowTrustLineClawback", xrpl::lsfAllowTrustLineClawback);
 
     if (output.isTokenEscrowEnabled)
         lsFlags.emplace_back("allowTrustLineLocking", xrpl::lsfAllowTrustLineLocking);
