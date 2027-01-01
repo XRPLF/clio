@@ -44,7 +44,7 @@ repos:
         exclude: LICENSE.md
 
   - repo: https://github.com/hadolint/hadolint
-    rev: 362774a60f0f9bec4aabb7c6c367a7c40630ee00 # frozen: v2.16.1
+    rev: 9d75f797d356d495aa12dc0d4d0afc03f418d57b # frozen: v2.20.0
     hooks:
       - id: hadolint-docker
         # hadolint-docker is a special hook that runs hadolint in a Docker container
@@ -104,14 +104,14 @@ repos:
         files: \.(h|hpp)$
 
   - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: ce4bd7270237e95464b37d808b942f02785192c4 # frozen: v23.1.5
+    rev: 83fd2c08b5d8d02b304bb024983c775927ca13b3 # frozen: v23.1.8
     hooks:
       - id: clang-format
         args: [--style=file]
         types: [c++]
 
   - repo: https://github.com/BlankSpruce/gersemi-pre-commit
-    rev: e74e5d577a68ce7c68a01cdfa4ef78c1eae55073 # frozen: 0.30.0
+    rev: 072e11022406245302f64a52dc3251d55890886e # frozen: 0.30.3
     hooks:
       - id: gersemi
         args: [-i, --warnings-as-errors]
